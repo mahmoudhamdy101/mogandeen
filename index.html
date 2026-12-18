@@ -58,6 +58,9 @@ label{display:block;margin:12px 0 5px;color:#333;font-size:14.5px}
 .badge{display:inline-block;background:#e9eee4;color:var(--p);border-radius:8px;padding:2px 8px;font-size:12.5px}
 .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;z-index:40;font-size:14.5px;max-width:90%;text-align:center}
 .info{background:#f6f8f3;border:1px solid var(--bd);border-radius:10px;padding:10px 12px;line-height:1.8;font-size:14.5px;margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{border:1px solid var(--bd);background:#fff;border-radius:18px;padding:7px 12px;font-size:14.5px}
+.chip.on{background:var(--p2);color:#fff;border-color:var(--p2)}
 .stat{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:6px}
 .stat td{padding:6px 4px;border-bottom:1px solid #eef0f3}.stat td:last-child{text-align:left;font-weight:700}
 </style>
@@ -117,6 +120,10 @@ label{display:block;margin:12px 0 5px;color:#333;font-size:14.5px}
       <select id="fMarkaz" onchange="render()"></select>
     </div>
     <div class="frow">
+      <select id="fJiha" onchange="render()"></select>
+      <select id="fYear" onchange="fillBatch();render()"></select>
+    </div>
+    <div class="frow">
       <button id="btnMore" onclick="toggleMore()">فلاتر أكتر ▾</button>
       <select id="fSort" onchange="render()">
         <option value="serial">ترتيب: المسلسل</option>
@@ -131,6 +138,9 @@ label{display:block;margin:12px 0 5px;color:#333;font-size:14.5px}
         <select id="fQual" onchange="render()"></select>
         <select id="fBlood" onchange="render()"></select>
         <select id="fStrike" onchange="render()"></select>
+      </div>
+      <div class="frow">
+        <select id="fBatch" onchange="render()"></select>
       </div>
     </div>
   </header>
@@ -160,6 +170,7 @@ const FIELDS=[
   {k:'birth',   t:'تاريخ الميلاد',  type:'date',  hdr:['تاريخ الميلاد','تاريخ انميلاد','الميلاد','تاريخ ميلاد']},
   {k:'nid',     t:'الرقم القومي',   type:'nid',   hdr:['الرقم القومي','الرقم القومى','رقم قومي','القومي']},
   {k:'blood',   t:'فصيلة الدم',     type:'choice',hdr:['فصيلة الدم','فصيلة الدم','فصيله الدم','الفصيلة','فصيلة'],opts:['A+','A-','B+','B-','AB+','AB-','O+','O-']},
+  {k:'jiha',    t:'الجهة',          type:'choice',hdr:['الجهة','الجهه','جهة العمل','الوحدة','الوحده'],opts:['رئاسة','ك1','ك2','ك3','دعم','مخبز','مطبخ','حملة','الأمن'],fixed:true},
   {k:'strike',  t:'نوع الشطب',      type:'choice',hdr:['نوع الشطب','الشطب','نوع الشطب'],opts:['شطب مسرح']},
 ];
 const FK=Object.fromEntries(FIELDS.map(f=>[f.k,f]));
@@ -225,6 +236,8 @@ function nidInfo(nid){nid=digits(nid).replace(/\D/g,'');const o={ok:false,len:ni
   if(!validYMD(y,mo,d))return o;o.ok=true;o.birth=y+'-'+pad(mo)+'-'+pad(d);o.gov=GOV[nid.substr(7,2)]||'';o.male=(+nid[12])%2===1;return o;}
 function cleanNum(v){let s=digits(v).replace(/\s/g,'');if(/^\d+(\.0+)?$/.test(s))s=s.replace(/\.0+$/,'');if(/e\+/i.test(s)){const n=Number(s);if(isFinite(n))s=BigInt(Math.round(n)).toString();}return s;}
 function cleanBlood(v){let s=String(v??'').toUpperCase().replace(/\s/g,'').replace(/[−–—_]/g,'-').replace(/\+\+/,'+').replace(/-+/,'-').replace(/0/g,'O');return s;}
+function cleanJiha(v){v=String(v??'').trim();if(!v)return '';const n=norm(v).replace(/\s/g,'').replace(/^ال(?=امن$)/,'');
+  const hit=FK.jiha.opts.find(o=>{const m=norm(o).replace(/\s/g,'');return m===n||m.replace(/^ال/,'')===n;});return hit||v;}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
 function toast(t,ms=2600){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),ms);}
 const $=id=>document.getElementById(id);
@@ -309,23 +322,37 @@ function optsFor(key,list,label){const m={};list.forEach(r=>{const v=(r[key]||''
 function setSel(id,html){const s=$(id),cur=s.value;s.innerHTML=html;if([...s.options].some(o=>o.value===cur))s.value=cur;}
 function fillFilters(){
   setSel('fGov',optsFor('gov',S.recs,'المحافظة'));fillMarkaz();
-  setSel('fQual',optsFor('qual',S.recs,'المؤهل'));setSel('fBlood',optsFor('blood',S.recs,'الفصيلة'));
+  setSel('fQual',optsFor('qual',S.recs,'المؤهل'));
+  {const m={};S.recs.forEach(r=>{const v=(r.jiha||'').trim();m[v]=(m[v]||0)+1;});
+   setSel('fJiha',`<option value="">الجهة (الكل)</option>`+FK.jiha.opts.map(o=>`<option value="${o}">${o} (${m[o]||0})</option>`).join('')
+     +Object.keys(m).filter(k=>k&&!FK.jiha.opts.includes(k)).map(k=>`<option value="${esc(k)}">${esc(k)} (${m[k]})</option>`).join('')
+     +`<option value="—">بدون جهة (${m['']||0})</option>`);}
+  {const m={};S.recs.forEach(r=>{const y=isYMD(r.enlist)?r.enlist.slice(0,4):'—';m[y]=(m[y]||0)+1;});
+   setSel('fYear',`<option value="">سنة التجنيد (الكل)</option>`+Object.keys(m).sort().reverse().map(y=>`<option value="${y}">${y==='—'?'من غير تاريخ':'تجنيد '+y} (${m[y]})</option>`).join(''));}
+  fillBatch();setSel('fBlood',optsFor('blood',S.recs,'الفصيلة'));
   const nIss=S.recs.filter(r=>r._i).length;
   setSel('fStrike',optsFor('strike',S.recs,'الشطب')+`<option value="__iss">⚠ محتاج مراجعة (${nIss})</option>`);
 }
+const MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function fillBatch(){const y=$('fYear').value;const m={};
+  S.recs.forEach(r=>{if(!isYMD(r.enlist))return;if(y&&r.enlist.slice(0,4)!==y)return;const k=r.enlist.slice(0,7);m[k]=(m[k]||0)+1;});
+  setSel('fBatch',`<option value="">الدفعة / شهر التجنيد (الكل)</option>`+Object.keys(m).sort().reverse().map(k=>`<option value="${k}">دفعة ${MONTHS[+k.slice(5)-1]} ${k.slice(0,4)} (${m[k]})</option>`).join(''));}
 function fillMarkaz(){const g=$('fGov').value;setSel('fMarkaz',optsFor('markaz',g?S.recs.filter(r=>(r._g||'—')===g):S.recs,'المركز'));}
 function toggleMore(){$('moreF').classList.toggle('open');}
-function resetFilters(){['fGov','fQual','fBlood','fStrike'].forEach(i=>$(i).value='');fillMarkaz();$('fMarkaz').value='';render();}
+function resetFilters(){['fGov','fQual','fBlood','fStrike','fJiha','fYear'].forEach(i=>$(i).value='');fillMarkaz();fillBatch();$('fMarkaz').value='';$('fBatch').value='';render();}
 let sTimer;function onSearch(){clearTimeout(sTimer);sTimer=setTimeout(render,150);}
 function clearSearch(){$('q').value='';render();$('q').focus();}
 function filtered(){
   const raw=$('q').value,q=norm(raw);const words=q?q.split(' '):[];const qd=digits(raw).replace(/\D/g,'');
   const onlyDigits=q&&/^[\d ]+$/.test(q);
-  const fg=$('fGov').value,fm=$('fMarkaz').value,fq=$('fQual').value,fb=$('fBlood').value,fs=$('fStrike').value;
+  const fg=$('fGov').value,fm=$('fMarkaz').value,fq=$('fQual').value,fb=$('fBlood').value,fs=$('fStrike').value,fj=$('fJiha').value,fy=$('fYear').value,fbt=$('fBatch').value;
   let res=S.recs.filter(r=>{
     if(fg&&(r._g||'—')!==fg)return false;
     if(fm&&(r._m||'—')!==fm)return false;
     if(fq&&((r.qual||'').trim()||'—')!==fq)return false;
+    if(fj&&((r.jiha||'').trim()||'—')!==fj)return false;
+    if(fy&&(isYMD(r.enlist)?r.enlist.slice(0,4):'—')!==fy)return false;
+    if(fbt&&(r.enlist||'').slice(0,7)!==fbt)return false;
     if(fb&&((r.blood||'').trim()||'—')!==fb)return false;
     if(fs==='__iss'){if(!r._i)return false;}else if(fs&&((r.strike||'').trim()||'—')!==fs)return false;
     if(!words.length)return true;
@@ -346,16 +373,16 @@ let shown=100;
 function render(more){
   if(!more)shown=100;
   const res=filtered();
-  const anyF=['fGov','fMarkaz','fQual','fBlood','fStrike'].some(i=>$(i).value);
+  const anyF=['fGov','fMarkaz','fQual','fBlood','fStrike','fJiha','fYear','fBatch'].some(i=>$(i).value);
   $('resetF').classList.toggle('hide',!anyF);
-  $('btnMore').classList.toggle('on',['fQual','fBlood','fStrike'].some(i=>$(i).value));
+  $('btnMore').classList.toggle('on',['fQual','fBlood','fStrike','fBatch'].some(i=>$(i).value));
   $('cnt').textContent=S.recs.length?`${res.length} من ${S.recs.length} مجند`:'';
   if(!S.recs.length){$('list').innerHTML=S.role==='admin'
     ?`<div class="empty">لسه مفيش مجندين.<br>افتح <b>القائمة ← استيراد من إكسل</b><br>أو دوس <b>+</b> عشان تضيف مجند بإيدك.</div>`
     :`<div class="empty">مفيش بيانات. اطلب ملف تحديث من المدير.</div>`;return;}
   if(!res.length){$('list').innerHTML=`<div class="empty">مفيش نتيجة</div>`;return;}
   $('list').innerHTML=res.slice(0,shown).map(r=>`<button class="item" onclick="openView('${r.id}')"><div class="n">${esc(r.name)} ${r._i?'<span class="tag">⚠ مراجعة</span>':''}</div>
-    <div class="s">${r.police?`<span>🔢 ${esc(r.police)}</span>`:''}${r.gov||r.markaz?`<span>📍 ${esc([r.markaz,r.gov].filter(Boolean).join(' — '))}</span>`:''}${r.blood?`<span>🩸 ${esc(r.blood)}</span>`:''}${r.strike?`<span>${esc(r.strike)}</span>`:''}</div></button>`).join('')
+    <div class="s">${r.police?`<span>🔢 ${esc(r.police)}</span>`:''}${r.jiha?`<span>🏢 ${esc(r.jiha)}</span>`:''}${r.gov||r.markaz?`<span>📍 ${esc([r.markaz,r.gov].filter(Boolean).join(' — '))}</span>`:''}${r.blood?`<span>🩸 ${esc(r.blood)}</span>`:''}${r.strike?`<span>${esc(r.strike)}</span>`:''}</div></button>`).join('')
     +(res.length>shown?`<button class="btn sec" onclick="shown+=100;render(true)">عرض المزيد (${res.length-shown} كمان)</button>`:'');
 }
 
@@ -379,6 +406,7 @@ function openView(id){
    ${ni.ok&&ni.gov?row('محافظة الميلاد (من الرقم القومي)',esc(ni.gov)):''}
    ${row('فصيلة الدم',esc(fmt(r,'blood')))}
    ${row('نوع الشطب',esc(fmt(r,'strike')))}
+   ${S.role==='admin'?`<label>الجهة (دوس لتغييرها)</label><div class="chips">${FK.jiha.opts.map(o=>`<button class="chip ${r.jiha===o?'on':''}" onclick="setJiha('${r.id}','${o}')">${o}</button>`).join('')}${r.jiha?`<button class="chip" onclick="setJiha('${r.id}','')">✕ بدون</button>`:''}</div>`:row('الجهة',esc(fmt(r,'jiha')))}
    ${S.role==='admin'?`<div class="two"><button class="btn" onclick="openEdit('${r.id}')">✏ تعديل</button><button class="btn red" onclick="delRec('${r.id}')">🗑 حذف</button></div>`:''}
    <button class="btn sec" onclick="closeModal()">إغلاق</button>`);
 }
@@ -389,6 +417,7 @@ function openEdit(id){
   const inp=f=>{const v=r[f.k]||'';
     if(f.type==='date')return `<input id="e_${f.k}" class="inp" type="date" value="${isYMD(v)?v:''}">${v&&!isYMD(v)?`<div class="warn">القيمة القديمة "${esc(v)}" مش تاريخ مفهوم، صححها.</div>`:''}`;
     if(f.type==='num'||f.type==='nid')return `<input id="e_${f.k}" class="inp" inputmode="numeric" ${f.type==='nid'?'maxlength="14" oninput="nidTyped()"':''} value="${esc(v)}">${f.type==='nid'?'<div id="nidMsg" class="hint">14 رقم. لو كتبته، تاريخ الميلاد هيتملى لوحده.</div>':''}`;
+    if(f.fixed)return `<select id="e_${f.k}" class="inp"><option value="">— بدون —</option>${f.opts.concat(v&&!f.opts.includes(v)?[v]:[]).map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
     if(f.type==='choice')return `<input id="e_${f.k}" class="inp" list="dl_${f.k}" value="${esc(v)}"><datalist id="dl_${f.k}">${choiceList(f.k).map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`;
     return `<input id="e_${f.k}" class="inp" value="${esc(v)}">`;};
   openModal(`<h2>${id?'تعديل بيانات مجند':'إضافة مجند جديد'}</h2>
@@ -413,6 +442,8 @@ async function saveRec(id){
     id=uid();S.recs.push(Object.assign({id,updatedAt:Date.now()},o));}
   await save();refresh();openView(id);toast('اتحفظ ✓');
 }
+async function setJiha(id,v){const r=S.recs.find(x=>x.id===id);r.jiha=v;r.updatedAt=Date.now();await save();
+  const st=$('sheet').scrollTop;refresh();openView(id);$('sheet').scrollTop=st;toast(v?'الجهة: '+v:'اتشالت الجهة');}
 async function delRec(id){const r=S.recs.find(x=>x.id===id);
   if(!confirm(`متأكد إنك عايز تحذف "${r.name}"؟ مش هينفع ترجعه.`))return;
   S.recs=S.recs.filter(x=>x.id!==id);await save();refresh();closeModal();toast('اتحذف');}
@@ -436,7 +467,7 @@ function openMenu(){
 function openStats(){
   const list=filtered();const tbl=(k,t)=>{const m={};list.forEach(r=>{const v=(r[k]||'').trim()||'—';m[v]=(m[v]||0)+1;});
     return `<h3 style="margin:14px 0 4px;font-size:16px">${t}</h3><table class="stat">${Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([a,b])=>`<tr><td>${esc(a)}</td><td>${b}</td></tr>`).join('')}</table>`;};
-  openModal(`<h2>إحصائيات (${list.length} مجند حسب البحث والفلاتر)</h2>${tbl('gov','المحافظة')}${tbl('qual','المؤهل')}${tbl('blood','فصيلة الدم')}${tbl('strike','نوع الشطب')}
+  openModal(`<h2>إحصائيات (${list.length} مجند حسب البحث والفلاتر)</h2>${tbl('jiha','الجهة')}${tbl('gov','المحافظة')}${tbl('qual','المؤهل')}${tbl('blood','فصيلة الدم')}${tbl('strike','نوع الشطب')}
     <button class="btn sec" onclick="openMenu()">رجوع</button>`);
 }
 function pickFile(cb){const i=$('hidFile');i.value='';i.onchange=()=>{if(i.files[0])cb(i.files[0]);};i.click();}
@@ -459,7 +490,7 @@ function pickExcel(){pickFile(async file=>{
       const o={name};
       FIELDS.forEach(f=>{if(f.k==='name')return;let v=g(f.k);
         if(f.type==='date')v=parseDate(v);else if(f.type==='num'||f.type==='nid')v=cleanNum(v);else v=String(v).replace(/\s+/g,' ').trim();
-        if(f.k==='blood')v=v?cleanBlood(v):'';o[f.k]=v;});
+        if(f.k==='blood')v=v?cleanBlood(v):'';if(f.k==='jiha')v=cleanJiha(v);o[f.k]=v;});
       if(!o.birth){const ni=nidInfo(o.nid);if(ni.ok)o.birth=ni.birth;}
       recs.push(o);}
     const byP={},byN={};S.recs.forEach(e=>{if(e.police)byP[e.police]=e;if(e.nid)byN[e.nid]=e;});
@@ -498,7 +529,7 @@ async function doImport(mode){
 function exportExcel(){
   const list=filtered();if(!list.length){toast('مفيش بيانات للتصدير');return;}
   const data=[FIELDS.map(f=>f.t).concat(['ملاحظات المراجعة'])].concat(list.map(r=>FIELDS.map(f=>f.type==='date'?showDate(r[f.k]):(r[f.k]||'')).concat([issues(r).join(' — ')])));
-  const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=[{wch:5},{wch:10},{wch:32},{wch:12},{wch:12},{wch:18},{wch:18},{wch:12},{wch:16},{wch:8},{wch:12},{wch:40}];
+  const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=[{wch:5},{wch:10},{wch:32},{wch:12},{wch:12},{wch:18},{wch:18},{wch:12},{wch:16},{wch:8},{wch:10},{wch:12},{wch:40}];
   const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,ws,'المجندين');
   const t=new Date();XLSX.writeFile(wb,`المجندين-${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}.xlsx`);
   toast(`اتصدر ${list.length} مجند`);

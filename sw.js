@@ -1,4 +1,4 @@
-const P='mogandeen-',C=P+'v1';
+const P='mogandeen-',C=P+'v2';
 const FILES=['./','index.html','xlsx.full.min.js','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting();});
 // بيمسح الكاش القديم بتاعه هو بس، مش كاش التطبيقات التانية اللي على نفس الموقع
