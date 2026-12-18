@@ -412,8 +412,7 @@ let sTimer;function onSearch(){clearTimeout(sTimer);sTimer=setTimeout(render,150
 function clearSearch(){$('q').value='';render();$('q').focus();}
 let shown=150;
 function rowHTML(r){return `<button class="row" onclick="openDetail('${r.id}')"><span class="sr">${esc(r.serial||'')}</span>
-  <span class="rm"><span class="rn">${esc(r.name)}${r._i?' <span class="tag">⚠</span>':''}</span><span class="rs">${esc([r.police,r.markaz||r.gov].filter(Boolean).join(' · '))}</span></span>
-  <span class="rb">${esc(r.blood||'')}</span></button>`;}
+  <span class="rm"><span class="rn">${esc(r.name)}${r._i?' <span class="tag">⚠</span>':''}</span><span class="rs">${esc([r.police,r.gov||r.markaz].filter(Boolean).join(' · '))}</span></span></button>`;}
 function render(more){
   if(!more)shown=150;
   const n=activeCount();$('fBadge').textContent=n;$('fBadge').classList.toggle('hide',!n);
@@ -675,6 +674,7 @@ async function wipeAll(){
   S.recs=[];await save();refresh();closeModal();toast('اتمسح كل شيء');
 }
 boot();
+
 
 </script>
 </body>
