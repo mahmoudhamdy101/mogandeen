@@ -449,7 +449,6 @@ function drawFilters(){
   let h='';
   {const m=countsFor('jiha',base('jiha'));h+=grp('jiha','الجهة',UNITS.map(u=>[u,u,m[u]||0]).concat([['—','بدون جهة',m['—']||0]]));}
   {const m=countsFor('year',base('year'));h+=grp('year','سنة التجنيد',Object.keys(m).sort().reverse().map(y=>[y,y==='—'?'من غير تاريخ':y,m[y]]));}
-  if(TF.year&&TF.year!=='—'){const m=countsFor('batch',base('batch'));h+=grp('batch','الدفعة',Object.keys(m).filter(Boolean).sort().map(b=>[b,MONTHS[+b.slice(5)-1],m[b]]));}
   {const m=countsFor('gov',base('gov'));h+=grp('gov','المحافظة',fromCounts('gov',m,v=>v==='—'?'من غير محافظة':chipText('gov',v).replace(/^محافظ[ةه]\s*/,'')));}
   if(TF.gov){const m=countsFor('markaz',base('markaz'));h+=grp('markaz','المركز',fromCounts('markaz',m,v=>v==='—'?'من غير مركز':chipText('markaz',v)));}
   {const m=countsFor('qual',base('qual'));h+=grp('qual','المؤهل',fromCounts('qual',m,v=>v==='—'?'من غير مؤهل':v));}
@@ -508,10 +507,8 @@ function renderDetail(){
    <div class="dbody">
    ${iss.length?`<div class="warnbox">⚠ ${iss.map(esc).join('<br>⚠ ')}</div>`:''}
    <div class="card pad">
-     ${row('م (المسلسل)',esc(r.serial))}
      ${row('تاريخ التجنيد',esc(showDate(r.enlist)))}
      ${isYMD(r.enlist)?row('مدة الخدمة',since(r.enlist)):''}
-     ${isYMD(r.enlist)?row('الدفعة',MONTHS[+r.enlist.slice(5,7)-1]+' '+r.enlist.slice(0,4)):''}
      ${row('المؤهل',esc(r.qual))}
      ${row('نوع الشطب',esc(r.strike))}
      ${row('تاريخ الميلاد',esc(showDate(r.birth))+(a!==null?` · ${a} سنة`:''))}
