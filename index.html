@@ -439,7 +439,7 @@ let TF=null;
 function countsFor(k,base){const m={};base.forEach(r=>{const v=k==='year'?(isYMD(r.enlist)?r.enlist.slice(0,4):'—'):k==='batch'?(r.enlist||'').slice(0,7):val(r,k);m[v]=(m[v]||0)+1;});return m;}
 function openFilters(){TF={...F};drawFilters();$('fsheet').classList.remove('hide');}
 function closeFilters(){$('fsheet').classList.add('hide');}
-function tfSet(k,v){TF[k]=TF[k]===v&&k!=='sort'?'':v;if(k==='year')TF.batch='';if(k==='gov')TF.markaz='';drawFilters();}
+function tfSet(k,v){TF[k]=TF[k]===v&&k!=='sort'?'':v;if(k==='gov')TF.markaz='';drawFilters();}
 function drawFilters(){
   const q={words:[],qd:'',digits:false};
   const base=k=>S.recs.filter(r=>match(r,{...TF,[k]:'',...(k==='year'?{batch:''}:{}),...(k==='gov'?{markaz:''}:{})},q));
@@ -449,6 +449,7 @@ function drawFilters(){
   let h='';
   {const m=countsFor('jiha',base('jiha'));h+=grp('jiha','الجهة',UNITS.map(u=>[u,u,m[u]||0]).concat([['—','بدون جهة',m['—']||0]]));}
   {const m=countsFor('year',base('year'));h+=grp('year','سنة التجنيد',Object.keys(m).sort().reverse().map(y=>[y,y==='—'?'من غير تاريخ':y,m[y]]));}
+  {const m=countsFor('batch',base('batch'));h+=grp('batch','الدفعة (شهر وسنة التجنيد)',Object.keys(m).filter(Boolean).sort().reverse().map(b=>[b,MONTHS[+b.slice(5)-1]+' '+b.slice(0,4),m[b]]));}
   {const m=countsFor('gov',base('gov'));h+=grp('gov','المحافظة',fromCounts('gov',m,v=>v==='—'?'من غير محافظة':chipText('gov',v).replace(/^محافظ[ةه]\s*/,'')));}
   if(TF.gov){const m=countsFor('markaz',base('markaz'));h+=grp('markaz','المركز',fromCounts('markaz',m,v=>v==='—'?'من غير مركز':chipText('markaz',v)));}
   {const m=countsFor('qual',base('qual'));h+=grp('qual','المؤهل',fromCounts('qual',m,v=>v==='—'?'من غير مؤهل':v));}
@@ -476,7 +477,7 @@ function renderStats(){
   const list=S.recs;const tbl=(k,t,lab)=>{const m={};list.forEach(r=>{const v=k==='year'?(isYMD(r.enlist)?r.enlist.slice(0,4):'—'):(r[k]||'').trim()||'—';m[v]=(m[v]||0)+1;});
     const mx=Math.max(1,...Object.values(m));
     return `<div class="card pad"><div class="ct">${t}</div>${Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([a,b])=>`<div class="bar"><span class="bl">${esc(a==='—'?lab:a)}</span><span class="bt"><span style="width:${Math.round(b/mx*100)}%"></span></span><b>${b}</b></div>`).join('')}</div>`;};
-  $('p_stats').innerHTML=`<h2 class="ph">إحصائيات <small>${list.length} مجند</small></h2>${tbl('jiha','الجهة','بدون جهة')}${tbl('year','سنة التجنيد','من غير تاريخ')}${tbl('gov','المحافظة','—')}${tbl('qual','المؤهل','—')}${tbl('blood','فصيلة الدم','—')}${tbl('strike','نوع الشطب','من غير شطب')}`;
+  $('p_stats').innerHTML=`<h2 class="ph">إحصائيات <small>${list.length} مجند</small></h2>${tbl('jiha','الجهة','بدون جهة')}${tbl('year','سنة التجنيد','من غير تاريخ')}${(()=>{const m={};list.forEach(r=>{if(isYMD(r.enlist)){const b=r.enlist.slice(0,7);m[b]=(m[b]||0)+1;}});const mx=Math.max(1,...Object.values(m));return `<div class="card pad"><div class="ct">الدفعات</div>${Object.keys(m).sort().reverse().map(b=>`<div class="bar"><span class="bl">${MONTHS[+b.slice(5)-1]} ${b.slice(0,4)}</span><span class="bt"><span style="width:${Math.round(m[b]/mx*100)}%"></span></span><b>${m[b]}</b></div>`).join('')}</div>`;})()}${tbl('gov','المحافظة','—')}${tbl('qual','المؤهل','—')}${tbl('blood','فصيلة الدم','—')}${tbl('strike','نوع الشطب','من غير شطب')}`;
 }
 
 /* ---------- القائمة ---------- */
