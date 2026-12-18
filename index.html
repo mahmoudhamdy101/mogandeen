@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#2f4f2f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<title>بيانات المجندين</title>
+<style>
+:root{--p:#2f4f2f;--p2:#4a6b3a;--bg:#f2f4f0;--card:#fff;--txt:#1b1f24;--mut:#6b7380;--bd:#dde1d8;--red:#c0392b;--grn:#1e8449;--amb:#b9770e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;font-size:16px}
+button,input,select,textarea{font:inherit}
+.hide{display:none!important}
+header{position:sticky;top:0;z-index:5;background:var(--p);color:#fff;padding:10px 12px 12px;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.hrow{display:flex;align-items:center;gap:8px}
+.hrow h1{font-size:18px;margin:0;flex:1}
+.ib{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:10px;padding:8px 12px;font-size:15px}
+.search{margin-top:10px;position:relative}
+.search input{width:100%;padding:12px 14px;border-radius:12px;border:0;font-size:17px;outline:none}
+.search .clr{position:absolute;left:8px;top:50%;transform:translateY(-50%);border:0;background:#e6e9ee;border-radius:50%;width:28px;height:28px;color:#444}
+.frow{display:flex;gap:8px;margin-top:8px}
+.frow select,.frow button{flex:1;padding:9px;border-radius:10px;border:0;background:#fff;min-width:0}
+.frow button{background:rgba(255,255,255,.18);color:#fff}
+.frow button.on{background:#c9a227;color:#222;font-weight:700}
+#moreF{display:none}#moreF.open{display:block}
+main{padding:10px 12px 90px}
+.cnt{color:var(--mut);font-size:14px;margin:4px 2px 8px;display:flex;justify-content:space-between;gap:8px}
+.cnt a{color:var(--p2)}
+.item{background:var(--card);border-radius:12px;padding:12px 14px;margin-bottom:8px;border:1px solid var(--bd);display:block;width:100%;text-align:right}
+.item .n{font-weight:700;font-size:16.5px}
+.item .s{color:var(--mut);font-size:13.5px;margin-top:3px;display:flex;flex-wrap:wrap;gap:4px 12px}
+.tag{display:inline-block;border-radius:6px;padding:0 6px;font-size:12px;background:#f3e3e1;color:var(--red)}
+.fab{position:fixed;bottom:18px;left:18px;width:58px;height:58px;border-radius:50%;background:var(--p2);color:#fff;border:0;font-size:30px;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.empty{text-align:center;color:var(--mut);padding:40px 10px;line-height:1.9}
+.btn{display:block;width:100%;padding:13px;border-radius:12px;border:0;background:var(--p2);color:#fff;font-size:16px;margin-top:10px}
+.btn.sec{background:#e9eee4;color:var(--p)}
+.btn.red{background:#fdecea;color:var(--red)}
+.btn.grn{background:var(--grn)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px 22px}
+.sheet h2{margin:0 0 12px;font-size:19px;color:var(--p)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #eef0f3}
+.row .k{color:var(--mut);min-width:105px}
+.row .v{font-weight:600;text-align:left;word-break:break-word;white-space:pre-wrap}
+label{display:block;margin:12px 0 5px;color:#333;font-size:14.5px}
+.inp{width:100%;padding:12px;border:1px solid var(--bd);border-radius:10px;font-size:16px;background:#fff}
+.hint{font-size:13px;color:var(--mut);margin-top:4px}
+.warn{font-size:13.5px;color:var(--amb);margin-top:6px;line-height:1.6}
+.err{color:var(--red);font-size:14px;margin-top:8px}
+.two{display:flex;gap:8px}.two>*{flex:1}
+.lock{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,var(--p),#1c331c)}
+.lockbox{background:#fff;border-radius:18px;padding:24px 20px;width:100%;max-width:380px}
+.lockbox h1{margin:0 0 6px;color:var(--p);font-size:22px;text-align:center}
+.lockbox p{color:var(--mut);text-align:center;margin:0 0 10px;line-height:1.7}
+.menu .btn{text-align:right;padding:14px 16px}
+.badge{display:inline-block;background:#e9eee4;color:var(--p);border-radius:8px;padding:2px 8px;font-size:12.5px}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;z-index:40;font-size:14.5px;max-width:90%;text-align:center}
+.info{background:#f6f8f3;border:1px solid var(--bd);border-radius:10px;padding:10px 12px;line-height:1.8;font-size:14.5px;margin-top:8px}
+.stat{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:6px}
+.stat td{padding:6px 4px;border-bottom:1px solid #eef0f3}.stat td:last-child{text-align:left;font-weight:700}
+</style>
+</head>
+<body>
+
+<div id="vLock" class="lock hide">
+  <div class="lockbox">
+    <h1>بيانات المجندين</h1>
+    <div id="lkFirst" class="hide">
+      <p>أول مرة تفتح التطبيق على الموبايل ده.<br>اختار نوع الجهاز:</p>
+      <button class="btn" onclick="showSetup('admin')">أنا المدير (هضيف وأعدّل البيانات)</button>
+      <button class="btn sec" onclick="showSetup('viewer')">مستخدم مشاهدة (هستلم ملف تحديث)</button>
+    </div>
+    <div id="lkAdmin" class="hide">
+      <p>اختار باسورد للتطبيق. هتحتاجه كل مرة تفتح، والمستخدمين التانيين هيحتاجوه عشان يفتحوا ملف التحديث.</p>
+      <label>الباسورد (6 حروف أو أرقام على الأقل)</label>
+      <input id="aP1" class="inp" type="password" autocomplete="new-password">
+      <label>اكتب الباسورد تاني للتأكيد</label>
+      <input id="aP2" class="inp" type="password" autocomplete="new-password">
+      <div class="warn">مهم: لو نسيت الباسورد مفيش أي طريقة لاسترجاع البيانات.</div>
+      <div id="aErr" class="err"></div>
+      <button class="btn" onclick="setupAdmin()">حفظ وبدء الاستخدام</button>
+      <button class="btn sec" onclick="showFirst()">رجوع</button>
+    </div>
+    <div id="lkViewer" class="hide">
+      <p>افتح ملف التحديث اللي المدير بعتهولك واكتب الباسورد اللي المدير قالهولك.</p>
+      <label>ملف التحديث</label>
+      <input id="vFile" class="inp" type="file">
+      <label>الباسورد</label>
+      <input id="vP" class="inp" type="password">
+      <div id="vErr" class="err"></div>
+      <button class="btn" onclick="setupViewer()">فتح الملف</button>
+      <button class="btn sec" onclick="showFirst()">رجوع</button>
+    </div>
+    <div id="lkUnlock" class="hide">
+      <p>اكتب الباسورد للدخول</p>
+      <input id="uP" class="inp" type="password" onkeydown="if(event.key==='Enter')unlock()">
+      <div id="uErr" class="err"></div>
+      <button class="btn" onclick="unlock()">دخول</button>
+    </div>
+  </div>
+</div>
+
+<div id="vMain" class="hide">
+  <header>
+    <div class="hrow">
+      <h1>بيانات المجندين <span id="roleBadge" class="badge"></span></h1>
+      <button class="ib" onclick="openMenu()">☰ القائمة</button>
+    </div>
+    <div class="search">
+      <input id="q" type="search" placeholder="ابحث بالاسم أو رقم الشرطة أو الرقم القومي..." oninput="onSearch()" autocomplete="off">
+      <button class="clr" onclick="clearSearch()">✕</button>
+    </div>
+    <div class="frow">
+      <select id="fGov" onchange="fillMarkaz();render()"></select>
+      <select id="fMarkaz" onchange="render()"></select>
+    </div>
+    <div class="frow">
+      <button id="btnMore" onclick="toggleMore()">فلاتر أكتر ▾</button>
+      <select id="fSort" onchange="render()">
+        <option value="serial">ترتيب: المسلسل</option>
+        <option value="name">ترتيب: الاسم</option>
+        <option value="police">ترتيب: رقم الشرطة</option>
+        <option value="enlist">ترتيب: الأقدم تجنيدًا</option>
+        <option value="enlistNew">ترتيب: الأحدث تجنيدًا</option>
+      </select>
+    </div>
+    <div id="moreF">
+      <div class="frow">
+        <select id="fQual" onchange="render()"></select>
+        <select id="fBlood" onchange="render()"></select>
+        <select id="fStrike" onchange="render()"></select>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="cnt"><span id="cnt"></span><a id="resetF" class="hide" href="#" onclick="resetFilters();return false">مسح الفلاتر</a></div>
+    <div id="list"></div>
+  </main>
+  <button id="fab" class="fab" onclick="openEdit()">+</button>
+</div>
+
+<div id="modal" class="modal hide" onclick="if(event.target===this)closeModal()"><div id="sheet" class="sheet"></div></div>
+<input id="hidFile" type="file" class="hide">
+
+<script src="xlsx.full.min.js"></script>
+<script>
+"use strict";
+/* ================= الخانات ================= */
+// type: text | date | num | nid | choice
+const FIELDS=[
+  {k:'serial',  t:'م',              type:'num',   hdr:['م','مسلسل','المسلسل','رقم مسلسل']},
+  {k:'police',  t:'رقم الشرطة',     type:'num',   hdr:['رقم الشرطة','رقم الشرطه','رقم شرطة','الرقم العسكري','رقم الشرطة العسكري']},
+  {k:'name',    t:'الاسم بالكامل',  type:'text',  hdr:['الاسم بالكامل','الاسم','اسم','الاسم رباعي','اسم المجند'],req:true},
+  {k:'enlist',  t:'تاريخ التجنيد',  type:'date',  hdr:['تاريخ التجنيد','التجنيد','تاريخ تجنيد','تاريخ الالتحاق']},
+  {k:'qual',    t:'المؤهل الدراسي', type:'choice',hdr:['المؤهل الدراسي','المؤهل','مؤهل','المؤهل الدراسى']},
+  {k:'gov',     t:'المحافظة',       type:'choice',hdr:['المحافظة','المحافظه','محافظة']},
+  {k:'markaz',  t:'المركز',         type:'choice',hdr:['المركز','مركز','القسم','المركز/القسم']},
+  {k:'birth',   t:'تاريخ الميلاد',  type:'date',  hdr:['تاريخ الميلاد','تاريخ انميلاد','الميلاد','تاريخ ميلاد']},
+  {k:'nid',     t:'الرقم القومي',   type:'nid',   hdr:['الرقم القومي','الرقم القومى','رقم قومي','القومي']},
+  {k:'blood',   t:'فصيلة الدم',     type:'choice',hdr:['فصيلة الدم','فصيلة الدم','فصيله الدم','الفصيلة','فصيلة'],opts:['A+','A-','B+','B-','AB+','AB-','O+','O-']},
+  {k:'strike',  t:'نوع الشطب',      type:'choice',hdr:['نوع الشطب','الشطب','نوع الشطب'],opts:['شطب مسرح']},
+];
+const FK=Object.fromEntries(FIELDS.map(f=>[f.k,f]));
+
+/* ================= التخزين (IndexedDB) — اسم خاص بالتطبيق ده ================= */
+const DBN='mogandeen_db',ST='kv';
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open(DBN,1);r.onupgradeneeded=()=>r.result.createObjectStore(ST);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function kvGet(k){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction(ST).objectStore(ST).get(k);t.onsuccess=()=>res(t.result);t.onerror=()=>rej(t.error);});}
+async function kvSet(k,v){const d=await idb();return new Promise((res,rej)=>{const tx=d.transaction(ST,'readwrite');tx.objectStore(ST).put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});}
+
+/* ================= التشفير ================= */
+const enc=new TextEncoder(),dec=new TextDecoder();
+function b64(buf){let s='';const a=new Uint8Array(buf);for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s);}
+function unb64(s){const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;}
+async function deriveKey(pw,salt){const base=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:200000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+async function encryptObj(obj,key,salt){const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(obj,(k,v)=>k[0]==='_'?undefined:v)));
+  return {salt:b64(salt),iv:b64(iv),data:b64(ct)};}
+async function decryptBlob(blob,pw){const salt=unb64(blob.salt);const key=await deriveKey(pw,salt);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(blob.iv)},key,unb64(blob.data));
+  return {obj:JSON.parse(dec.decode(pt)),key,salt};}
+
+/* ================= الحالة ================= */
+let S={role:null,key:null,salt:null,recs:[],updatedAt:0,lastBackup:0};
+let meta=null;
+async function save(touch=true){
+  if(touch)S.updatedAt=Date.now();
+  const blob=await encryptObj({recs:S.recs,updatedAt:S.updatedAt,lastBackup:S.lastBackup},S.key,S.salt);
+  await kvSet('vault',blob);
+}
+
+/* ================= أدوات ================= */
+const AD='٠١٢٣٤٥٦٧٨٩',PD='۰۱۲۳۴۵۶۷۸۹';
+function digits(s){return String(s??'').replace(/[٠-٩]/g,c=>AD.indexOf(c)).replace(/[۰-۹]/g,c=>PD.indexOf(c));}
+function norm(s){return digits(s).toLowerCase()
+  .replace(/[\u064B-\u065F\u0670\u0640]/g,'')
+  .replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
+  .replace(/^محافظه\s*/,'').replace(/\s+/g,' ').trim();}
+// للفلاتر: "محافظة اسوان" = "اسوان" = "أسوان"
+function normKey(s){return norm(s).replace(/^(محافظه|مركز|قسم)\s+/,'');}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function pad(n){return String(n).padStart(2,'0');}
+function validYMD(y,m,d){if(!(y>1900&&y<2100&&m>=1&&m<=12&&d>=1&&d<=31))return false;const t=new Date(Date.UTC(y,m-1,d));return t.getUTCMonth()===m-1;}
+function parseDate(v){
+  if(v===null||v===undefined||v==='')return '';
+  if(typeof v==='number'&&v>1000&&v<80000){const t=new Date(Math.round((v-25569)*86400000));return t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1)+'-'+pad(t.getUTCDate());}
+  let s=digits(v).trim();let m;
+  if((m=s.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})/))){const y=+m[1],mo=+m[2],d=+m[3];if(validYMD(y,mo,d))return y+'-'+pad(mo)+'-'+pad(d);}
+  if((m=s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})/))){const d=+m[1],mo=+m[2],y=+m[3];if(validYMD(y,mo,d))return y+'-'+pad(mo)+'-'+pad(d);}
+  return s;
+}
+const isYMD=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
+function showDate(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?`${m[3]}/${m[2]}/${m[1]}`:(s||'');}
+function age(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');if(!m)return null;const n=new Date();let a=n.getFullYear()-m[1];
+  if(n.getMonth()+1<+m[2]||(n.getMonth()+1==+m[2]&&n.getDate()<+m[3]))a--;return a;}
+function since(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');if(!m)return '';const n=new Date();
+  let mo=(n.getFullYear()-m[1])*12+(n.getMonth()+1-m[2]);if(n.getDate()<+m[3])mo--;if(mo<0)return 'تاريخ في المستقبل';
+  const y=Math.floor(mo/12),r=mo%12;return (y?`${y} سنة`:'')+(y&&r?' و':'')+(r?`${r} شهر`:'')||'أقل من شهر';}
+const GOV={'01':'القاهرة','02':'الإسكندرية','03':'بورسعيد','04':'السويس','11':'دمياط','12':'الدقهلية','13':'الشرقية','14':'القليوبية','15':'كفر الشيخ','16':'الغربية','17':'المنوفية','18':'البحيرة','19':'الإسماعيلية','21':'الجيزة','22':'بني سويف','23':'الفيوم','24':'المنيا','25':'أسيوط','26':'سوهاج','27':'قنا','28':'أسوان','29':'الأقصر','31':'البحر الأحمر','32':'الوادي الجديد','33':'مطروح','34':'شمال سيناء','35':'جنوب سيناء','88':'خارج الجمهورية'};
+function nidInfo(nid){nid=digits(nid).replace(/\D/g,'');const o={ok:false,len:nid.length};if(nid.length!==14)return o;
+  const c=nid[0]==='2'?1900:nid[0]==='3'?2000:0;if(!c)return o;const y=c+ +nid.substr(1,2),mo=+nid.substr(3,2),d=+nid.substr(5,2);
+  if(!validYMD(y,mo,d))return o;o.ok=true;o.birth=y+'-'+pad(mo)+'-'+pad(d);o.gov=GOV[nid.substr(7,2)]||'';o.male=(+nid[12])%2===1;return o;}
+function cleanNum(v){let s=digits(v).replace(/\s/g,'');if(/^\d+(\.0+)?$/.test(s))s=s.replace(/\.0+$/,'');if(/e\+/i.test(s)){const n=Number(s);if(isFinite(n))s=BigInt(Math.round(n)).toString();}return s;}
+function cleanBlood(v){let s=String(v??'').toUpperCase().replace(/\s/g,'').replace(/[−–—_]/g,'-').replace(/\+\+/,'+').replace(/-+/,'-').replace(/0/g,'O');return s;}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function toast(t,ms=2600){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),ms);}
+const $=id=>document.getElementById(id);
+// تنبيهات على السجل (من غير ما تمنع الحفظ)
+function issues(r){const out=[];const ni=nidInfo(r.nid);
+  if(r.nid&&!ni.ok)out.push(ni.len!==14?`الرقم القومي ${ni.len} رقم بدل 14`:'الرقم القومي فيه تاريخ ميلاد مش حقيقي');
+  if(ni.ok&&isYMD(r.birth)&&ni.birth!==r.birth){const a=ni.birth.split('-'),b=r.birth.split('-');
+    out.push(a[0]!==b[0]?'سنة الميلاد مش زي الرقم القومي':a[1]!==b[1]?'شهر الميلاد مش زي الرقم القومي':'يوم الميلاد مش زي الرقم القومي');}
+  if(r.birth&&!isYMD(r.birth))out.push('تاريخ الميلاد مش مفهوم');
+  if(r.enlist&&!isYMD(r.enlist))out.push('تاريخ التجنيد مش مفهوم');
+  if(!r.nid)out.push('مفيش رقم قومي');
+  if(/[؟?\[\]]/.test(r.name||''))out.push('الاسم ناقص أو مش واضح في الورق');
+  if(ni.ok&&!ni.male)out.push('الرقم القومي بتاع أنثى (الرقم قبل الأخير زوجي)');
+  if(r.blood&&!FK.blood.opts.includes(r.blood))out.push('فصيلة الدم مش مفهومة');
+  if(isYMD(r.enlist)&&isYMD(r.birth)){const a=age(r.birth)-age(r.enlist);if(a<17)out.push(`سنه وقت التجنيد ${a} سنة — راجع التاريخين`);}
+  return out;}
+
+/* ================= البداية والقفل ================= */
+function lockView(which){$('vMain').classList.add('hide');$('vLock').classList.remove('hide');
+  ['lkFirst','lkAdmin','lkViewer','lkUnlock'].forEach(x=>$(x).classList.toggle('hide',x!==which));}
+function showFirst(){lockView('lkFirst');}
+function showSetup(r){lockView(r==='admin'?'lkAdmin':'lkViewer');}
+async function boot(){
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  meta=await kvGet('meta');
+  if(!meta){showFirst();return;}
+  lockView('lkUnlock');setTimeout(()=>$('uP').focus(),200);
+}
+async function setupAdmin(){
+  const p1=$('aP1').value,p2=$('aP2').value;$('aErr').textContent='';
+  if(p1.length<6){$('aErr').textContent='الباسورد لازم يكون 6 حروف أو أرقام على الأقل';return;}
+  if(p1!==p2){$('aErr').textContent='الباسوردين مش زي بعض';return;}
+  S.salt=crypto.getRandomValues(new Uint8Array(16));S.key=await deriveKey(p1,S.salt);S.role='admin';S.recs=[];
+  await save();meta={role:'admin'};await kvSet('meta',meta);$('aP1').value=$('aP2').value='';
+  enterMain();toast('تمام. ابدأ من القائمة ← استيراد من إكسل');
+}
+async function readUpdateFile(file,pw){
+  const txt=await file.text();let j;
+  try{j=JSON.parse(txt);}catch(e){throw new Error('الملف ده مش ملف تحديث صحيح');}
+  if(j.app!=='mogandeen'||!j.data)throw new Error('الملف ده مش ملف تحديث بتاع تطبيق المجندين');
+  try{return await decryptBlob(j,pw);}catch(e){throw new Error('الباسورد غلط');}
+}
+async function setupViewer(){
+  $('vErr').textContent='';const f=$('vFile').files[0],pw=$('vP').value;
+  if(!f){$('vErr').textContent='اختار الملف الأول';return;}
+  if(!pw){$('vErr').textContent='اكتب الباسورد';return;}
+  try{const r=await readUpdateFile(f,pw);
+    S.key=r.key;S.salt=r.salt;S.role='viewer';S.recs=r.obj.recs||[];S.updatedAt=r.obj.updatedAt||Date.now();
+    await save(false);meta={role:'viewer'};await kvSet('meta',meta);$('vP').value='';
+    enterMain();toast(`تم تحميل ${S.recs.length} مجند`);
+  }catch(e){$('vErr').textContent=e.message;}
+}
+async function unlock(){
+  const pw=$('uP').value;$('uErr').textContent='';if(!pw)return;
+  try{const r=await decryptBlob(await kvGet('vault'),pw);
+    S.key=r.key;S.salt=r.salt;S.role=meta.role;S.recs=r.obj.recs||[];S.updatedAt=r.obj.updatedAt||0;S.lastBackup=r.obj.lastBackup||0;
+    $('uP').value='';enterMain();
+  }catch(e){$('uErr').textContent='الباسورد غلط';}
+}
+function lockNow(){S.key=null;S.recs=[];closeModal();lockView('lkUnlock');}
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)hiddenAt=Date.now();
+  else if(S.key&&hiddenAt&&Date.now()-hiddenAt>3*60*1000)lockNow();
+});
+function enterMain(){
+  $('vLock').classList.add('hide');$('vMain').classList.remove('hide');
+  $('roleBadge').textContent=S.role==='admin'?'مدير':'مشاهدة';
+  $('fab').classList.toggle('hide',S.role!=='admin');
+  refresh();
+  if(S.role==='admin'&&S.recs.length&&Date.now()-(S.lastBackup||0)>7*86400000)
+    setTimeout(()=>toast('بقالك أكتر من أسبوع من غير نسخة احتياطية. من القائمة ← إرسال ملف تحديث',4500),800);
+}
+function refresh(){buildIndex();fillFilters();render();}
+
+/* ================= البحث والفلاتر ================= */
+function buildIndex(){S.recs.forEach(r=>{r._n=norm(r.name);r._g=normKey(r.gov);r._m=normKey(r.markaz);r._i=issues(r).length;});}
+function optsFor(key,list,label){const m={};list.forEach(r=>{const v=(r[key]||'').trim()||'—';const k=key==='gov'||key==='markaz'?normKey(v)||'—':v;
+    if(!m[k])m[k]={label:v,n:0};m[k].n++;});
+  return `<option value="">${label} (الكل)</option>`+Object.keys(m).sort((a,b)=>m[a].label.localeCompare(m[b].label,'ar')).map(k=>`<option value="${esc(k)}">${esc(m[k].label)} (${m[k].n})</option>`).join('');}
+function setSel(id,html){const s=$(id),cur=s.value;s.innerHTML=html;if([...s.options].some(o=>o.value===cur))s.value=cur;}
+function fillFilters(){
+  setSel('fGov',optsFor('gov',S.recs,'المحافظة'));fillMarkaz();
+  setSel('fQual',optsFor('qual',S.recs,'المؤهل'));setSel('fBlood',optsFor('blood',S.recs,'الفصيلة'));
+  const nIss=S.recs.filter(r=>r._i).length;
+  setSel('fStrike',optsFor('strike',S.recs,'الشطب')+`<option value="__iss">⚠ محتاج مراجعة (${nIss})</option>`);
+}
+function fillMarkaz(){const g=$('fGov').value;setSel('fMarkaz',optsFor('markaz',g?S.recs.filter(r=>(r._g||'—')===g):S.recs,'المركز'));}
+function toggleMore(){$('moreF').classList.toggle('open');}
+function resetFilters(){['fGov','fQual','fBlood','fStrike'].forEach(i=>$(i).value='');fillMarkaz();$('fMarkaz').value='';render();}
+let sTimer;function onSearch(){clearTimeout(sTimer);sTimer=setTimeout(render,150);}
+function clearSearch(){$('q').value='';render();$('q').focus();}
+function filtered(){
+  const raw=$('q').value,q=norm(raw);const words=q?q.split(' '):[];const qd=digits(raw).replace(/\D/g,'');
+  const onlyDigits=q&&/^[\d ]+$/.test(q);
+  const fg=$('fGov').value,fm=$('fMarkaz').value,fq=$('fQual').value,fb=$('fBlood').value,fs=$('fStrike').value;
+  let res=S.recs.filter(r=>{
+    if(fg&&(r._g||'—')!==fg)return false;
+    if(fm&&(r._m||'—')!==fm)return false;
+    if(fq&&((r.qual||'').trim()||'—')!==fq)return false;
+    if(fb&&((r.blood||'').trim()||'—')!==fb)return false;
+    if(fs==='__iss'){if(!r._i)return false;}else if(fs&&((r.strike||'').trim()||'—')!==fs)return false;
+    if(!words.length)return true;
+    if(onlyDigits)return (r.police||'')===qd||(qd.length>=3&&((r.nid||'').includes(qd)||(r.police||'').startsWith(qd)))||(qd.length<3&&(r.police||'').startsWith(qd));
+    return words.every(w=>r._n.includes(w));
+  });
+  const sort=$('fSort').value,num=v=>v===''||v==null?1e12:+v;
+  if(words.length&&!onlyDigits)res.sort((a,b)=>(a._n.startsWith(words[0])?0:1)-(b._n.startsWith(words[0])?0:1)||a._n.localeCompare(b._n,'ar'));
+  else if(onlyDigits)res.sort((a,b)=>((a.police===qd)?0:1)-((b.police===qd)?0:1));
+  else if(sort==='name')res.sort((a,b)=>a._n.localeCompare(b._n,'ar'));
+  else if(sort==='police')res.sort((a,b)=>num(a.police)-num(b.police));
+  else if(sort==='enlist')res.sort((a,b)=>(a.enlist||'9').localeCompare(b.enlist||'9'));
+  else if(sort==='enlistNew')res.sort((a,b)=>(b.enlist||'').localeCompare(a.enlist||''));
+  else res.sort((a,b)=>num(a.serial)-num(b.serial));
+  return res;
+}
+let shown=100;
+function render(more){
+  if(!more)shown=100;
+  const res=filtered();
+  const anyF=['fGov','fMarkaz','fQual','fBlood','fStrike'].some(i=>$(i).value);
+  $('resetF').classList.toggle('hide',!anyF);
+  $('btnMore').classList.toggle('on',['fQual','fBlood','fStrike'].some(i=>$(i).value));
+  $('cnt').textContent=S.recs.length?`${res.length} من ${S.recs.length} مجند`:'';
+  if(!S.recs.length){$('list').innerHTML=S.role==='admin'
+    ?`<div class="empty">لسه مفيش مجندين.<br>افتح <b>القائمة ← استيراد من إكسل</b><br>أو دوس <b>+</b> عشان تضيف مجند بإيدك.</div>`
+    :`<div class="empty">مفيش بيانات. اطلب ملف تحديث من المدير.</div>`;return;}
+  if(!res.length){$('list').innerHTML=`<div class="empty">مفيش نتيجة</div>`;return;}
+  $('list').innerHTML=res.slice(0,shown).map(r=>`<button class="item" onclick="openView('${r.id}')"><div class="n">${esc(r.name)} ${r._i?'<span class="tag">⚠ مراجعة</span>':''}</div>
+    <div class="s">${r.police?`<span>🔢 ${esc(r.police)}</span>`:''}${r.gov||r.markaz?`<span>📍 ${esc([r.markaz,r.gov].filter(Boolean).join(' — '))}</span>`:''}${r.blood?`<span>🩸 ${esc(r.blood)}</span>`:''}${r.strike?`<span>${esc(r.strike)}</span>`:''}</div></button>`).join('')
+    +(res.length>shown?`<button class="btn sec" onclick="shown+=100;render(true)">عرض المزيد (${res.length-shown} كمان)</button>`:'');
+}
+
+/* ================= النوافذ ================= */
+function openModal(html){$('sheet').innerHTML=html;$('modal').classList.remove('hide');$('sheet').scrollTop=0;}
+function closeModal(){$('modal').classList.add('hide');$('sheet').innerHTML='';}
+function fmt(r,k){const v=r[k];if(!v)return '—';if(FK[k].type==='date')return showDate(v);return v;}
+function openView(id){
+  const r=S.recs.find(x=>x.id===id);if(!r)return;const iss=issues(r),ni=nidInfo(r.nid),a=age(r.birth);
+  const row=(t,v)=>`<div class="row"><span class="k">${t}</span><span class="v">${v}</span></div>`;
+  openModal(`<h2>${esc(r.name)}</h2>
+   ${iss.length?`<div class="warn">⚠ ${iss.map(esc).join('<br>⚠ ')}</div>`:''}
+   ${row('رقم الشرطة',esc(fmt(r,'police')))}
+   ${row('م (المسلسل)',esc(fmt(r,'serial')))}
+   ${row('تاريخ التجنيد',esc(fmt(r,'enlist'))+(isYMD(r.enlist)?` <span class="badge">من ${since(r.enlist)}</span>`:''))}
+   ${row('المؤهل الدراسي',esc(fmt(r,'qual')))}
+   ${row('المحافظة',esc(fmt(r,'gov')))}
+   ${row('المركز',esc(fmt(r,'markaz')))}
+   ${row('تاريخ الميلاد',esc(fmt(r,'birth'))+(a!==null?` <span class="badge">${a} سنة</span>`:''))}
+   ${row('الرقم القومي',esc(fmt(r,'nid')))}
+   ${ni.ok&&ni.gov?row('محافظة الميلاد (من الرقم القومي)',esc(ni.gov)):''}
+   ${row('فصيلة الدم',esc(fmt(r,'blood')))}
+   ${row('نوع الشطب',esc(fmt(r,'strike')))}
+   ${S.role==='admin'?`<div class="two"><button class="btn" onclick="openEdit('${r.id}')">✏ تعديل</button><button class="btn red" onclick="delRec('${r.id}')">🗑 حذف</button></div>`:''}
+   <button class="btn sec" onclick="closeModal()">إغلاق</button>`);
+}
+function choiceList(k){const set=new Set(FK[k].opts||[]);S.recs.forEach(r=>{if(r[k])set.add(r[k].trim());});return [...set].sort((a,b)=>a.localeCompare(b,'ar'));}
+function openEdit(id){
+  if(S.role!=='admin')return;
+  const r=id?S.recs.find(x=>x.id===id):{};
+  const inp=f=>{const v=r[f.k]||'';
+    if(f.type==='date')return `<input id="e_${f.k}" class="inp" type="date" value="${isYMD(v)?v:''}">${v&&!isYMD(v)?`<div class="warn">القيمة القديمة "${esc(v)}" مش تاريخ مفهوم، صححها.</div>`:''}`;
+    if(f.type==='num'||f.type==='nid')return `<input id="e_${f.k}" class="inp" inputmode="numeric" ${f.type==='nid'?'maxlength="14" oninput="nidTyped()"':''} value="${esc(v)}">${f.type==='nid'?'<div id="nidMsg" class="hint">14 رقم. لو كتبته، تاريخ الميلاد هيتملى لوحده.</div>':''}`;
+    if(f.type==='choice')return `<input id="e_${f.k}" class="inp" list="dl_${f.k}" value="${esc(v)}"><datalist id="dl_${f.k}">${choiceList(f.k).map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`;
+    return `<input id="e_${f.k}" class="inp" value="${esc(v)}">`;};
+  openModal(`<h2>${id?'تعديل بيانات مجند':'إضافة مجند جديد'}</h2>
+   ${FIELDS.map(f=>`<label>${f.t}${f.req?' *':''}</label>${inp(f)}`).join('')}
+   <div id="eErr" class="err"></div>
+   <button class="btn grn" onclick="saveRec('${id||''}')">💾 حفظ</button>
+   <button class="btn sec" onclick="${id?`openView('${id}')`:'closeModal()'}">إلغاء</button>`);
+}
+function nidTyped(){const e=$('e_nid'),v=digits(e.value).replace(/\D/g,'');e.value=v;const m=$('nidMsg');
+  if(v.length===14){const ni=nidInfo(v);if(ni.ok){if(!$('e_birth').value)$('e_birth').value=ni.birth;m.textContent=`✓ مواليد ${showDate(ni.birth)}${ni.gov?' — '+ni.gov:''}`;m.className='hint';}
+    else{m.textContent='⚠ الرقم ده فيه تاريخ ميلاد مش حقيقي';m.className='warn';}}
+  else{m.textContent=`${v.length} من 14 رقم`;m.className='hint';}}
+async function saveRec(id){
+  const o={};FIELDS.forEach(f=>{let v=$('e_'+f.k).value.trim();if(f.type==='num'||f.type==='nid')v=digits(v).replace(/\D/g,'');if(f.k==='blood')v=cleanBlood(v);o[f.k]=v;});
+  if(!o.name){$('eErr').textContent='الاسم مطلوب';return;}
+  const dupP=o.police&&S.recs.find(x=>x.police===o.police&&x.id!==id);
+  if(dupP){$('eErr').textContent='رقم الشرطة ده متسجل قبل كده باسم: '+dupP.name;return;}
+  const dupN=o.nid&&S.recs.find(x=>x.nid===o.nid&&x.id!==id);
+  if(dupN){$('eErr').textContent='الرقم القومي ده متسجل قبل كده باسم: '+dupN.name;return;}
+  if(id)Object.assign(S.recs.find(x=>x.id===id),o,{updatedAt:Date.now()});
+  else{if(!o.serial){const mx=Math.max(0,...S.recs.map(r=>+r.serial||0));o.serial=String(mx+1);}
+    id=uid();S.recs.push(Object.assign({id,updatedAt:Date.now()},o));}
+  await save();refresh();openView(id);toast('اتحفظ ✓');
+}
+async function delRec(id){const r=S.recs.find(x=>x.id===id);
+  if(!confirm(`متأكد إنك عايز تحذف "${r.name}"؟ مش هينفع ترجعه.`))return;
+  S.recs=S.recs.filter(x=>x.id!==id);await save();refresh();closeModal();toast('اتحذف');}
+
+/* ================= القائمة ================= */
+function fmtTime(t){if(!t)return 'لسه';const d=new Date(t);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;}
+function openMenu(){
+  const A=S.role==='admin';
+  openModal(`<h2>القائمة</h2><div class="menu">
+   ${A?`<button class="btn" onclick="pickExcel()">📥 استيراد من إكسل</button>
+   <button class="btn" onclick="shareUpdate()">📤 إرسال ملف تحديث / نسخة احتياطية</button>`:`<button class="btn" onclick="pickUpdate()">🔄 فتح ملف تحديث جديد</button>`}
+   <button class="btn sec" onclick="exportExcel()">📊 تصدير إكسل (حسب البحث والفلاتر)</button>
+   <button class="btn sec" onclick="openStats()">📈 إحصائيات</button>
+   ${A?`<button class="btn sec" onclick="pickUpdate()">♻ استرجاع من نسخة احتياطية</button>
+   <button class="btn sec" onclick="changePw()">🔑 تغيير الباسورد</button>`:''}
+   <button class="btn sec" onclick="lockNow()">🔒 قفل التطبيق دلوقتي</button>
+   <div class="info">عدد المجندين: <b>${S.recs.length}</b><br>آخر تعديل على البيانات: ${fmtTime(S.updatedAt)}${A?`<br>آخر ملف تحديث اتبعت: ${fmtTime(S.lastBackup)}`:''}</div>
+   ${A?`<button class="btn red" onclick="wipeAll()">حذف كل المجندين</button>`:''}
+   <button class="btn sec" onclick="closeModal()">إغلاق</button></div>`);
+}
+function openStats(){
+  const list=filtered();const tbl=(k,t)=>{const m={};list.forEach(r=>{const v=(r[k]||'').trim()||'—';m[v]=(m[v]||0)+1;});
+    return `<h3 style="margin:14px 0 4px;font-size:16px">${t}</h3><table class="stat">${Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([a,b])=>`<tr><td>${esc(a)}</td><td>${b}</td></tr>`).join('')}</table>`;};
+  openModal(`<h2>إحصائيات (${list.length} مجند حسب البحث والفلاتر)</h2>${tbl('gov','المحافظة')}${tbl('qual','المؤهل')}${tbl('blood','فصيلة الدم')}${tbl('strike','نوع الشطب')}
+    <button class="btn sec" onclick="openMenu()">رجوع</button>`);
+}
+function pickFile(cb){const i=$('hidFile');i.value='';i.onchange=()=>{if(i.files[0])cb(i.files[0]);};i.click();}
+
+/* ---------- استيراد إكسل ---------- */
+function matchHdr(h){const n=norm(h);if(!n)return null;for(const f of FIELDS)if(f.hdr.some(x=>norm(x)===n))return f.k;
+  for(const f of FIELDS)if(f.hdr.some(x=>norm(x).length>3&&n.includes(norm(x))))return f.k;return null;}
+let pending=null;
+function pickExcel(){pickFile(async file=>{
+  try{const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:false});
+    let best=null;
+    for(const sn of wb.SheetNames){const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''});
+      for(let r=0;r<Math.min(15,rows.length);r++){const map={};rows[r].forEach((h,c)=>{const k=matchHdr(h);if(k&&map[k]===undefined)map[k]=c;});
+        if(map.name!==undefined){best={sn,rows,hr:r,map};break;}}
+      if(best)break;}
+    if(!best){alert('مش لاقي عمود "الاسم بالكامل" في الملف. تأكد إن الصف الأول فيه عناوين الأعمدة.');return;}
+    const recs=[];let skipped=0;
+    for(let r=best.hr+1;r<best.rows.length;r++){const row=best.rows[r];const g=k=>best.map[k]===undefined?'':row[best.map[k]];
+      const name=String(g('name')).replace(/\s+/g,' ').trim();if(!name){if(row.some(x=>String(x).trim()))skipped++;continue;}
+      const o={name};
+      FIELDS.forEach(f=>{if(f.k==='name')return;let v=g(f.k);
+        if(f.type==='date')v=parseDate(v);else if(f.type==='num'||f.type==='nid')v=cleanNum(v);else v=String(v).replace(/\s+/g,' ').trim();
+        if(f.k==='blood')v=v?cleanBlood(v):'';o[f.k]=v;});
+      if(!o.birth){const ni=nidInfo(o.nid);if(ni.ok)o.birth=ni.birth;}
+      recs.push(o);}
+    const byP={},byN={};S.recs.forEach(e=>{if(e.police)byP[e.police]=e;if(e.nid)byN[e.nid]=e;});
+    let upd=0,neu=0,dupIn=0;const seen={};
+    recs.forEach(x=>{const key=x.police||x.nid;if(key){if(seen[key])dupIn++;seen[key]=1;} if((x.police&&byP[x.police])||(x.nid&&byN[x.nid]))upd++;else neu++;});
+    const nIss=recs.filter(x=>issues(x).length).length;
+    const found=Object.keys(best.map).map(k=>FK[k].t).join('، ');const missing=FIELDS.filter(f=>best.map[f.k]===undefined).map(f=>f.t);
+    pending=recs;
+    openModal(`<h2>مراجعة قبل الاستيراد</h2><div class="info">
+      الشيت: <b>${esc(best.sn)}</b><br>الأعمدة اللي اتعرفت: <b>${found}</b>
+      ${missing.length?`<br><span style="color:var(--amb)">مش لاقي: ${missing.join('، ')}</span>`:''}
+      <br>عدد المجندين في الملف: <b>${recs.length}</b>
+      ${skipped?`<br>صفوف من غير اسم اتشالت: ${skipped}`:''}
+      ${nIss?`<br><span style="color:var(--amb)">⚠ ${nIss} مجند محتاج مراجعة (رقم قومي أو تاريخ). هتلاقيهم بعد الاستيراد في فلتر «محتاج مراجعة».</span>`:''}
+      ${dupIn?`<br><span style="color:var(--amb)">⚠ ${dupIn} رقم شرطة أو رقم قومي متكرر جوه الملف</span>`:''}
+      </div>
+      ${S.recs.length?`<p class="hint">عندك دلوقتي ${S.recs.length} مجند في التطبيق. اختار:</p>
+       <button class="btn" onclick="doImport('merge')">دمج: تحديث ${upd} موجود (برقم الشرطة) + إضافة ${neu} جديد</button>
+       <button class="btn red" onclick="doImport('replace')">استبدال: امسح القديم كله وحط الملف ده</button>`
+      :`<button class="btn grn" onclick="doImport('replace')">استيراد ${recs.length} مجند</button>`}
+      <button class="btn sec" onclick="pending=null;closeModal()">إلغاء</button>`);
+  }catch(e){alert('مقدرتش أقرا الملف: '+e.message);}
+});}
+async function doImport(mode){
+  if(!pending)return;const now=Date.now();
+  if(mode==='replace'){if(S.recs.length&&!confirm('هيتمسح كل الموجود ويتحط الملف الجديد. متأكد؟'))return;
+    S.recs=pending.map(x=>Object.assign({id:uid(),updatedAt:now},x));}
+  else{const byP={},byN={};S.recs.forEach(e=>{if(e.police)byP[e.police]=e;if(e.nid)byN[e.nid]=e;});
+    pending.forEach(x=>{const e=(x.police&&byP[x.police])||(x.nid&&byN[x.nid]);
+      if(e){FIELDS.forEach(f=>{if(x[f.k])e[f.k]=x[f.k];});e.updatedAt=now;}
+      else{const n=Object.assign({id:uid(),updatedAt:now},x);S.recs.push(n);if(n.police)byP[n.police]=n;if(n.nid)byN[n.nid]=n;}});}
+  pending=null;await save();refresh();closeModal();toast(`تم ✓ — إجمالي المجندين دلوقتي ${S.recs.length}`);
+}
+
+/* ---------- تصدير إكسل ---------- */
+function exportExcel(){
+  const list=filtered();if(!list.length){toast('مفيش بيانات للتصدير');return;}
+  const data=[FIELDS.map(f=>f.t).concat(['ملاحظات المراجعة'])].concat(list.map(r=>FIELDS.map(f=>f.type==='date'?showDate(r[f.k]):(r[f.k]||'')).concat([issues(r).join(' — ')])));
+  const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=[{wch:5},{wch:10},{wch:32},{wch:12},{wch:12},{wch:18},{wch:18},{wch:12},{wch:16},{wch:8},{wch:12},{wch:40}];
+  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,ws,'المجندين');
+  const t=new Date();XLSX.writeFile(wb,`المجندين-${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}.xlsx`);
+  toast(`اتصدر ${list.length} مجند`);
+}
+
+/* ---------- ملف التحديث / النسخة الاحتياطية ---------- */
+async function shareUpdate(){
+  const now=Date.now();
+  const blob=await encryptObj({recs:S.recs,updatedAt:S.updatedAt},S.key,S.salt);
+  const j=JSON.stringify(Object.assign({app:'mogandeen',v:1,createdAt:now,count:S.recs.length},blob));
+  const t=new Date();const name=`تحديث-المجندين-${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}.json`;
+  const file=new File([j],name,{type:'application/json'});let ok=false;
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'تحديث بيانات المجندين'});ok=true;}catch(e){if(e.name==='AbortError')return;}}
+  if(!ok){const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('الملف اتنزل في Downloads — ابعته من واتساب');}
+  S.lastBackup=now;await save(false);closeModal();
+}
+function pickUpdate(){pickFile(async f=>{
+  const pw=prompt('اكتب الباسورد بتاع ملف التحديث:');if(!pw)return;
+  try{const r=await readUpdateFile(f,pw);const n=(r.obj.recs||[]).length;
+    if((r.obj.updatedAt||0)<S.updatedAt&&!confirm('الملف ده أقدم من البيانات اللي عندك. تكمل برضه؟'))return;
+    if(!confirm(`هيتحط ${n} مجند مكان البيانات الحالية (${S.recs.length}). تكمل؟`))return;
+    S.recs=r.obj.recs||[];S.key=r.key;S.salt=r.salt;S.updatedAt=r.obj.updatedAt||Date.now();
+    await save(false);refresh();closeModal();toast(`تم التحديث ✓ — ${n} مجند`);
+  }catch(e){alert(e.message);}
+});}
+function changePw(){
+  openModal(`<h2>تغيير الباسورد</h2>
+   <label>الباسورد الحالي</label><input id="cOld" class="inp" type="password">
+   <label>الباسورد الجديد</label><input id="cN1" class="inp" type="password">
+   <label>تأكيد الجديد</label><input id="cN2" class="inp" type="password">
+   <div class="hint">بعد التغيير لازم تبعت ملف تحديث جديد للمستخدمين وتقولهم الباسورد الجديد.</div>
+   <div id="cErr" class="err"></div>
+   <button class="btn" onclick="doChangePw()">تغيير</button><button class="btn sec" onclick="openMenu()">رجوع</button>`);
+}
+async function doChangePw(){
+  const o=$('cOld').value,n1=$('cN1').value,n2=$('cN2').value;$('cErr').textContent='';
+  try{await decryptBlob(await kvGet('vault'),o);}catch(e){$('cErr').textContent='الباسورد الحالي غلط';return;}
+  if(n1.length<6){$('cErr').textContent='الجديد لازم 6 على الأقل';return;}
+  if(n1!==n2){$('cErr').textContent='الجديد مش زي التأكيد';return;}
+  S.salt=crypto.getRandomValues(new Uint8Array(16));S.key=await deriveKey(n1,S.salt);await save(false);closeModal();toast('اتغير الباسورد ✓');
+}
+async function wipeAll(){
+  if(!confirm('هيتمسح كل المجندين من الموبايل ده. متأكد؟'))return;
+  if(prompt('عشان تأكد، اكتب كلمة: حذف')!=='حذف')return;
+  S.recs=[];await save();refresh();closeModal();toast('اتمسح كل شيء');
+}
+boot();
+</script>
+</body>
+</html>
