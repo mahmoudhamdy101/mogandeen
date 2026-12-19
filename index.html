@@ -130,6 +130,8 @@ nav.tabs{border-top:1px solid var(--bd);box-shadow:0 -2px 10px rgba(15,23,42,.08
 nav.tabs button{color:#475569;font-weight:700}
 .wtag{display:inline-block;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:0 6px;font-size:12px;font-weight:700}
 .ucard.wcard{background:#fef2f2;border-color:#fecaca}.ucard.wcard span,.ucard.wcard b{color:#b91c1c}
+.savebar{display:flex;align-items:center;gap:8px;padding:10px 4px 2px}.savebar span{flex:1;font-size:14px;font-weight:700;color:var(--t2)}
+.savebar button{height:36px;padding:0 16px;border-radius:10px;border:1px solid var(--p);background:#fff;color:var(--p);font-weight:800;font-size:14px}
 /* الكمبيوتر: عمود في النص */
 @media (min-width:900px){
   body{font-size:17px}
@@ -456,7 +458,7 @@ function render(more){
     ?`<div class="empty">لسه مفيش مجندين.<br>افتح <b>القائمة ← استيراد من إكسل</b><br>أو دوس <b>+</b> عشان تضيف مجند بإيدك.</div>`
     :`<div class="empty">مفيش بيانات. اطلب ملف تحديث من المدير.</div>`;return;}
   if(!res.length){$('list').innerHTML=`<div class="empty">مفيش نتيجة</div>`;return;}
-  let html='';
+  let html=`<div class="savebar"><span>حفظ النتيجة (${res.length})</span><button onclick="saveResult('pdf')">PDF</button><button onclick="saveResult('img')">صورة</button></div>`;
   if(F.sort==='unit'&&!q.words.length){
     const groups=UNITS.concat(['—']).concat([...new Set(res.map(r=>val(r,'jiha')))].filter(u=>u!=='—'&&!UNITS.includes(u)));
     let left=shown;
@@ -522,6 +524,8 @@ function renderMenu(){
   $('p_menu').innerHTML=`<h2 class="ph">القائمة</h2><div class="card">
    ${A?`<button class="mi" onclick="pickExcel()">📥 استيراد من إكسل</button><button class="mi" onclick="shareUpdate()">📤 إرسال ملف تحديث / نسخة احتياطية</button>`:`<button class="mi" onclick="pickUpdate()">🔄 فتح ملف تحديث جديد</button>`}
    <button class="mi" onclick="exportExcel()">📊 تصدير إكسل (حسب البحث والفلاتر)</button>
+   <button class="mi" onclick="saveResult('pdf')">📄 حفظ PDF (حسب البحث والفلاتر)</button>
+   <button class="mi" onclick="saveResult('img')">🖼️ حفظ صورة (حسب البحث والفلاتر)</button>
    ${A?`<button class="mi" onclick="pickUpdate()">♻ استرجاع من نسخة احتياطية</button><button class="mi" onclick="changePw()">🔑 تغيير الباسورد</button>`:''}
    <button class="mi" onclick="lockNow()">🔒 قفل التطبيق دلوقتي</button></div>
    <div class="info">عدد المجندين: <b>${S.recs.length}</b><br>آخر تعديل على البيانات: ${fmtTime(S.updatedAt)}${A?`<br>آخر ملف تحديث اتبعت: ${fmtTime(S.lastBackup)}`:''}</div>
@@ -710,6 +714,57 @@ async function wipeAll(){
   S.recs=[];await save();refresh();closeModal();toast('اتمسح كل شيء');
 }
 boot();
+
+/* ---------- حفظ نتيجة البحث PDF / صورة ---------- */
+function exportDesc(){const p=Object.keys(EMPTY_F).filter(k=>k!=='sort'&&F[k]).map(k=>chipText(k,F[k]));const q=$('q').value.trim();if(q)p.unshift('بحث: '+q);return p.length?p.join(' — '):'كل المجندين';}
+const XCOLS=[['م',46],['رقم الشرطة',100],['الاسم بالكامل',320],['الجهة',72],['تاريخ التجنيد',124],['المؤهل',104],['المحافظة',140],['المركز',160],['تاريخ الميلاد',124],['الرقم القومي',186],['الفصيلة',70],['المنع من السلاح',176]];
+function xRow(r,i){return [String(i+1),r.police||'',r.name||'',r.jiha||'',showDate(r.enlist)||'',r.qual||'',(r.gov||'').replace(/^محافظ[ةه]\s*/,''),r.markaz||'',showDate(r.birth)||'',r.nid||'',r.blood||'',r.weapon||''];}
+async function buildPages(list){
+  try{await Promise.all(['400','700','800'].map(w=>document.fonts.load(w+' 20px Tajawal')));}catch(e){}
+  const W=1754,H=1240,M=64,RH=37,TOP=170,PER=Math.floor((H-TOP-70)/RH);const pages=Math.max(1,Math.ceil(list.length/PER));
+  const tw=XCOLS.reduce((a,c)=>a+c[1],0),sc=(W-2*M)/tw,cols=XCOLS.map(c=>[c[0],c[1]*sc]);
+  const desc=exportDesc(),t=new Date(),dt=`${pad(t.getDate())}/${pad(t.getMonth()+1)}/${t.getFullYear()}`;const out=[];
+  const fit=(ctx,s,w)=>{if(ctx.measureText(s).width<=w)return s;while(s.length>1&&ctx.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…';};
+  for(let p=0;p<pages;p++){const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+    c.fillStyle='#fff';c.fillRect(0,0,W,H);c.direction='rtl';c.textBaseline='middle';
+    c.fillStyle='#1d4ed8';c.fillRect(0,0,W,12);
+    c.fillStyle='#0b1220';c.textAlign='right';c.font='800 38px Tajawal';c.fillText('كشف المجندين',W-M,58);
+    c.font='700 22px Tajawal';c.fillStyle='#1e293b';c.fillText(fit(c,desc,W-2*M-420),W-M,104);
+    c.textAlign='left';c.direction='rtl';c.font='700 22px Tajawal';c.fillStyle='#1d4ed8';c.fillText(`العدد: ${list.length} مجند`,M,58);
+    c.fillStyle='#475569';c.font='400 20px Tajawal';c.fillText(`التاريخ: ${dt}`,M,104);
+    let y=TOP-RH;c.fillStyle='#1d4ed8';c.fillRect(M,y,W-2*M,RH);c.fillStyle='#fff';c.font='700 19px Tajawal';c.textAlign='center';
+    let x=W-M;cols.forEach(([h,w])=>{c.fillText(h,x-w/2,y+RH/2+1);x-=w;});
+    const part=list.slice(p*PER,(p+1)*PER);
+    part.forEach((r,i)=>{y=TOP+i*RH;if(i%2){c.fillStyle='#eef2f8';c.fillRect(M,y,W-2*M,RH);}
+      const v=xRow(r,p*PER+i);x=W-M;cols.forEach(([h,w],j)=>{c.font=(j===2?'700 19px':'400 19px')+' Tajawal';c.fillStyle=j===11&&v[j]?'#b91c1c':'#0b1220';
+        if(j===2){c.textAlign='right';c.fillText(fit(c,v[j],w-14),x-8,y+RH/2+1);}else{c.textAlign='center';c.direction=[1,4,8,9,10].includes(j)?'ltr':'rtl';c.fillText(fit(c,v[j],w-8),x-w/2,y+RH/2+1);c.direction='rtl';}x-=w;});});
+    c.strokeStyle='#94a3b8';c.lineWidth=1;const yb=TOP+part.length*RH;
+    for(let k=0;k<=part.length;k++){c.beginPath();c.moveTo(M,TOP+k*RH);c.lineTo(W-M,TOP+k*RH);c.stroke();}
+    x=W-M;c.beginPath();c.moveTo(x,TOP-RH);c.lineTo(x,yb);c.stroke();cols.forEach(([h,w])=>{x-=w;c.beginPath();c.moveTo(x,TOP-RH);c.lineTo(x,yb);c.stroke();});
+    c.fillStyle='#475569';c.font='400 18px Tajawal';c.textAlign='center';c.fillText(`صفحة ${p+1} من ${pages}`,W/2,H-34);
+    out.push(cv);}
+  return out;}
+const toJpeg=cv=>new Promise(r=>cv.toBlob(b=>r(b),'image/jpeg',0.92));
+async function makePdf(cvs){const enc=new TextEncoder(),parts=[],offs=[];let len=0;const add=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length;};
+  const n=cvs.length,PW=842,PH=595;add('%PDF-1.4\n%\xE2\xE3\n');const obj=(id,body)=>{offs[id]=len;add(`${id} 0 obj\n`);body();add('\nendobj\n');};
+  obj(1,()=>add('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2,()=>add(`<< /Type /Pages /Count ${n} /Kids [${cvs.map((_,i)=>`${3+i*3} 0 R`).join(' ')}] >>`));
+  for(let i=0;i<n;i++){const pid=3+i*3,cid=pid+1,iid=pid+2;const jb=new Uint8Array(await (await toJpeg(cvs[i])).arrayBuffer());const cs=`q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;
+    obj(pid,()=>add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 ${iid} 0 R >> >> /Contents ${cid} 0 R >>`));
+    obj(cid,()=>{add(`<< /Length ${cs.length} >>\nstream\n`);add(cs);add('\nendstream');});
+    obj(iid,()=>{add(`<< /Type /XObject /Subtype /Image /Width ${cvs[i].width} /Height ${cvs[i].height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jb.length} >>\nstream\n`);add(jb);add('\nendstream');});}
+  const total=3+n*3,xo=len;let x=`xref\n0 ${total}\n0000000000 65535 f \n`;for(let i=1;i<total;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  add(x+`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xo}\n%%EOF`);return new Blob(parts,{type:'application/pdf'});}
+async function deliver(files){const touch=matchMedia('(pointer:coarse)').matches;
+  if(touch&&navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files,title:'كشف المجندين'});return;}catch(e){if(e.name==='AbortError')return;}}
+  for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);await new Promise(r=>setTimeout(r,350));}}
+function xName(ext,i){const t=new Date();return `كشف-المجندين-${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}${i?'-'+i:''}.${ext}`;}
+async function saveResult(kind){const list=filtered();if(!list.length){toast('مفيش نتيجة للحفظ');return;}
+  toast('جاري التجهيز...');const cvs=await buildPages(list);
+  if(kind==='pdf'){const b=await makePdf(cvs);await deliver([new File([b],xName('pdf'),{type:'application/pdf'})]);}
+  else{if(cvs.length>10&&!confirm(`النتيجة ${cvs.length} صفحة = ${cvs.length} صورة. الأحسن PDF. تكمل صور؟`))return;
+    const fs=[];for(let i=0;i<cvs.length;i++)fs.push(new File([await toJpeg(cvs[i])],xName('jpg',cvs.length>1?i+1:0),{type:'image/jpeg'}));await deliver(fs);}
+  toast(`اتحفظ ${list.length} مجند (${cvs.length} صفحة)`);}
 
 
 </script>
