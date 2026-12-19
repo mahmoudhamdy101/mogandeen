@@ -128,6 +128,8 @@ label{display:block;margin:12px 0 5px;color:var(--t2);font-size:14.5px}
 .rn{color:var(--ink)}.rs{color:var(--t2);font-weight:500}
 nav.tabs{border-top:1px solid var(--bd);box-shadow:0 -2px 10px rgba(15,23,42,.08)}
 nav.tabs button{color:#475569;font-weight:700}
+.wtag{display:inline-block;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:0 6px;font-size:12px;font-weight:700}
+.ucard.wcard{background:#fef2f2;border-color:#fecaca}.ucard.wcard span,.ucard.wcard b{color:#b91c1c}
 /* الكمبيوتر: عمود في النص */
 @media (min-width:900px){
   body{font-size:17px}
@@ -243,6 +245,7 @@ const FIELDS=[
   {k:'blood',   t:'فصيلة الدم',     type:'choice',hdr:['فصيلة الدم','فصيلة الدم','فصيله الدم','الفصيلة','فصيلة'],opts:['A+','A-','B+','B-','AB+','AB-','O+','O-']},
   {k:'jiha',    t:'الجهة',          type:'choice',hdr:['الجهة','الجهه','جهة العمل','الوحدة','الوحده'],opts:['رئاسة','ك1','ك2','ك3','دعم','مخبز','مطبخ','حملة','الأمن'],fixed:true},
   {k:'strike',  t:'نوع الشطب',      type:'choice',hdr:['نوع الشطب','الشطب','نوع الشطب'],opts:['شطب مسرح']},
+  {k:'weapon',  t:'نوع المنع من السلاح', type:'weapon',hdr:['نوع المنع من السلاح','المنع من السلاح','ممنوع من السلاح','نوع المنع','منع السلاح']},
 ];
 const FK=Object.fromEntries(FIELDS.map(f=>[f.k,f]));
 
@@ -307,6 +310,10 @@ function nidInfo(nid){nid=digits(nid).replace(/\D/g,'');const o={ok:false,len:ni
   if(!validYMD(y,mo,d))return o;o.ok=true;o.birth=y+'-'+pad(mo)+'-'+pad(d);o.gov=GOV[nid.substr(7,2)]||'';o.male=(+nid[12])%2===1;return o;}
 function cleanNum(v){let s=digits(v).replace(/\s/g,'');if(/^\d+(\.0+)?$/.test(s))s=s.replace(/\.0+$/,'');if(/e\+/i.test(s)){const n=Number(s);if(isFinite(n))s=BigInt(Math.round(n)).toString();}return s;}
 function cleanBlood(v){let s=String(v??'').toUpperCase().replace(/\s/g,'').replace(/[−–—_]/g,'-').replace(/\+\+/,'+').replace(/-+/,'-').replace(/0/g,'O');return s;}
+const WTYPES=['طبي','سياسي','جنائي'];
+function cleanWeapon(v){const out=[];String(v??'').split(/[|,،\-\/\s+]+/).forEach(t=>{const n=norm(t);if(!n)return;
+  const h=WTYPES.find(w=>n.includes(norm(w).slice(0,3)));if(h)out.push(h);});return out.join(' | ');}
+function wTypes(r){return [...new Set((r.weapon||'').split(' | ').filter(Boolean))];}
 function cleanJiha(v){v=String(v??'').trim();if(!v)return '';const n=norm(v).replace(/\s/g,'').replace(/^ال(?=امن$)/,'');
   const hit=FK.jiha.opts.find(o=>{const m=norm(o).replace(/\s/g,'');return m===n||m.replace(/^ال/,'')===n;});return hit||v;}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
@@ -380,7 +387,7 @@ document.addEventListener('visibilitychange',()=>{
 const UNITS=FK.jiha.opts;
 const MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const SORTS=[['unit','بالجهة'],['serial','المسلسل'],['name','الاسم'],['police','رقم الشرطة'],['enlist','الأقدم تجنيدًا'],['enlistNew','الأحدث تجنيدًا']];
-const EMPTY_F={jiha:'',year:'',batch:'',gov:'',markaz:'',qual:'',blood:'',strike:'',review:'',sort:'unit'};
+const EMPTY_F={jiha:'',year:'',batch:'',gov:'',markaz:'',qual:'',blood:'',strike:'',weapon:'',review:'',sort:'unit'};
 let F={...EMPTY_F};
 let tab='list',curId=null;
 
@@ -408,6 +415,7 @@ function match(r,f,q){
   for(const k of ['jiha','gov','markaz','qual','blood','strike'])if(f[k]&&val(r,k)!==f[k])return false;
   if(f.year&&(isYMD(r.enlist)?r.enlist.slice(0,4):'—')!==f.year)return false;
   if(f.batch&&(r.enlist||'').slice(0,7)!==f.batch)return false;
+  if(f.weapon){const w=wTypes(r);if(f.weapon==='any'?!w.length:f.weapon==='none'?w.length:!w.includes(f.weapon))return false;}
   if(f.review&&!r._i)return false;
   if(!q.words.length)return true;
   if(q.digits)return (r.police||'')===q.qd||(q.qd.length>=3&&((r.nid||'').includes(q.qd)||(r.police||'').startsWith(q.qd)))||(q.qd.length<3&&(r.police||'').startsWith(q.qd));
@@ -425,8 +433,8 @@ function filtered(f=F){
   else res.sort((a,b)=>num(a.serial)-num(b.serial));
   return res;
 }
-const FLABEL={jiha:'',year:'تجنيد ',batch:'دفعة ',gov:'',markaz:'',qual:'',blood:'',strike:'',review:''};
-function chipText(k,v){if(k==='batch')return 'دفعة '+MONTHS[+v.slice(5)-1]+' '+v.slice(0,4);if(k==='review')return 'محتاج مراجعة';if(k==='year')return v==='—'?'من غير تاريخ تجنيد':'تجنيد '+v;
+const FLABEL={jiha:'',year:'تجنيد ',batch:'دفعة ',gov:'',markaz:'',qual:'',blood:'',strike:'',weapon:'',review:''};
+function chipText(k,v){if(k==='batch')return 'دفعة '+MONTHS[+v.slice(5)-1]+' '+v.slice(0,4);if(k==='review')return 'محتاج مراجعة';if(k==='weapon')return v==='any'?'ممنوع من السلاح':v==='none'?'مش ممنوع من السلاح':'ممنوع سلاح: '+v;if(k==='year')return v==='—'?'من غير تاريخ تجنيد':'تجنيد '+v;
   if(v==='—')return {jiha:'بدون جهة',gov:'من غير محافظة',markaz:'من غير مركز',qual:'من غير مؤهل',blood:'من غير فصيلة',strike:'من غير شطب'}[k];
   if(k==='gov'||k==='markaz'){const r=S.recs.find(x=>val(x,k)===v);return r?r[k]:v;}return v;}
 function activeCount(f=F){return Object.keys(EMPTY_F).filter(k=>k!=='sort'&&f[k]).length;}
@@ -437,7 +445,7 @@ let sTimer;function onSearch(){clearTimeout(sTimer);sTimer=setTimeout(render,150
 function clearSearch(){$('q').value='';render();$('q').focus();}
 let shown=150;
 function rowHTML(r){return `<button class="row" onclick="openDetail('${r.id}')"><span class="sr">${esc(r.serial||'')}</span>
-  <span class="rm"><span class="rn">${esc(r.name)}${r._i?' <span class="tag">⚠</span>':''}</span><span class="rs">${esc([r.police,r.gov||r.markaz].filter(Boolean).join(' · '))}</span></span></button>`;}
+  <span class="rm"><span class="rn">${esc(r.name)}${r._i?' <span class="tag">⚠</span>':''}${r.weapon?' <span class="wtag">ممنوع سلاح</span>':''}</span><span class="rs">${esc([r.police,r.gov||r.markaz].filter(Boolean).join(' · '))}</span></span></button>`;}
 function render(more){
   if(!more)shown=150;
   const n=activeCount();$('fBadge').textContent=n;$('fBadge').classList.toggle('hide',!n);
@@ -480,6 +488,7 @@ function drawFilters(){
   {const m=countsFor('qual',base('qual'));h+=grp('qual','المؤهل',fromCounts('qual',m,v=>v==='—'?'من غير مؤهل':v));}
   {const m=countsFor('blood',base('blood'));h+=grp('blood','فصيلة الدم',FK.blood.opts.concat(['—']).filter(v=>m[v]).map(v=>[v,v==='—'?'مش مسجلة':v,m[v]]));}
   {const m=countsFor('strike',base('strike'));h+=grp('strike','نوع الشطب',fromCounts('strike',m,v=>v==='—'?'من غير شطب':v));}
+  {const b=base('weapon');const c=w=>b.filter(r=>match(r,{...EMPTY_F,weapon:w},q)).length;h+=grp('weapon','الممنوعين من حمل السلاح',[['any','كل الممنوعين',c('any')],...WTYPES.map(w=>[w,w,c(w)]),['none','مش ممنوع',c('none')]]);}
   {const n=S.recs.filter(r=>r._i&&match(r,{...TF,review:''},q)).length;h+=grp('review','المراجعة',[['1','محتاج مراجعة',n]]);}
   h+=grp('sort','الترتيب',SORTS.map(([v,l])=>[v,l,null]));
   $('fbody').innerHTML=h;
@@ -493,7 +502,8 @@ function renderUnits(){
   const m={};S.recs.forEach(r=>{const v=val(r,'jiha');m[v]=(m[v]||0)+1;});const nIss=S.recs.filter(r=>r._i).length;
   $('p_units').innerHTML=`<h2 class="ph">الجهات</h2><div class="ugrid">${UNITS.map(u=>`<button class="ucard" onclick="goUnit('${u}')"><span>${u}</span><b>${m[u]||0}</b></button>`).join('')}</div>
    <div class="two" style="margin-top:10px"><button class="ucard wide dash" onclick="goUnit('—')"><span>بدون جهة</span><b>${m['—']||0}</b></button>
-   <button class="ucard wide warnc" onclick="F={...EMPTY_F,review:'1',sort:F.sort};showTab('list');render()"><span>محتاج مراجعة</span><b>${nIss}</b></button></div>`;
+   <button class="ucard wide warnc" onclick="F={...EMPTY_F,review:'1',sort:F.sort};showTab('list');render()"><span>محتاج مراجعة</span><b>${nIss}</b></button></div>
+   <button class="ucard wide wcard" style="margin-top:10px;width:100%" onclick="F={...EMPTY_F,weapon:'any',sort:F.sort};$('q').value='';showTab('list');render()"><span>الممنوعين من حمل السلاح</span><b>${S.recs.filter(r=>r.weapon).length}</b></button>`;
 }
 function goUnit(u){F={...EMPTY_F,jiha:u,sort:'serial'};$('q').value='';showTab('list');render();}
 
@@ -502,7 +512,7 @@ function renderStats(){
   const list=S.recs;const tbl=(k,t,lab)=>{const m={};list.forEach(r=>{const v=k==='year'?(isYMD(r.enlist)?r.enlist.slice(0,4):'—'):(r[k]||'').trim()||'—';m[v]=(m[v]||0)+1;});
     const mx=Math.max(1,...Object.values(m));
     return `<div class="card pad"><div class="ct">${t}</div>${Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([a,b])=>`<div class="bar"><span class="bl">${esc(a==='—'?lab:a)}</span><span class="bt"><span style="width:${Math.round(b/mx*100)}%"></span></span><b>${b}</b></div>`).join('')}</div>`;};
-  $('p_stats').innerHTML=`<h2 class="ph">إحصائيات <small>${list.length} مجند</small></h2>${tbl('jiha','الجهة','بدون جهة')}${tbl('year','سنة التجنيد','من غير تاريخ')}${(()=>{const m={};list.forEach(r=>{if(isYMD(r.enlist)){const b=r.enlist.slice(0,7);m[b]=(m[b]||0)+1;}});const mx=Math.max(1,...Object.values(m));return `<div class="card pad"><div class="ct">الدفعات</div>${Object.keys(m).sort().reverse().map(b=>`<div class="bar"><span class="bl">${MONTHS[+b.slice(5)-1]} ${b.slice(0,4)}</span><span class="bt"><span style="width:${Math.round(m[b]/mx*100)}%"></span></span><b>${m[b]}</b></div>`).join('')}</div>`;})()}${tbl('gov','المحافظة','—')}${tbl('qual','المؤهل','—')}${tbl('blood','فصيلة الدم','—')}${tbl('strike','نوع الشطب','من غير شطب')}`;
+  $('p_stats').innerHTML=`<h2 class="ph">إحصائيات <small>${list.length} مجند</small></h2>${tbl('jiha','الجهة','بدون جهة')}${tbl('year','سنة التجنيد','من غير تاريخ')}${(()=>{const m={};list.forEach(r=>{if(isYMD(r.enlist)){const b=r.enlist.slice(0,7);m[b]=(m[b]||0)+1;}});const mx=Math.max(1,...Object.values(m));return `<div class="card pad"><div class="ct">الدفعات</div>${Object.keys(m).sort().reverse().map(b=>`<div class="bar"><span class="bl">${MONTHS[+b.slice(5)-1]} ${b.slice(0,4)}</span><span class="bt"><span style="width:${Math.round(m[b]/mx*100)}%"></span></span><b>${m[b]}</b></div>`).join('')}</div>`;})()}${tbl('gov','المحافظة','—')}${tbl('qual','المؤهل','—')}${tbl('blood','فصيلة الدم','—')}${tbl('strike','نوع الشطب','من غير شطب')}${(()=>{const m={'كل الممنوعين':list.filter(r=>r.weapon).length};WTYPES.forEach(w=>m[w]=list.filter(r=>wTypes(r).includes(w)).length);const mx=Math.max(1,...Object.values(m));return `<div class="card pad"><div class="ct">الممنوعين من حمل السلاح</div>${Object.entries(m).map(([a,b])=>`<div class="bar"><span class="bl">${a}</span><span class="bt"><span style="width:${Math.round(b/mx*100)}%"></span></span><b>${b}</b></div>`).join('')}</div>`;})()}`;
 }
 
 /* ---------- القائمة ---------- */
@@ -537,6 +547,7 @@ function renderDetail(){
      ${isYMD(r.enlist)?row('مدة الخدمة',since(r.enlist)):''}
      ${row('المؤهل',esc(r.qual))}
      ${row('نوع الشطب',esc(r.strike))}
+     ${row('المنع من السلاح',r.weapon?`<span style="color:var(--red)">${esc(r.weapon)}</span>`:'مش ممنوع')}
      ${row('تاريخ الميلاد',esc(showDate(r.birth))+(a!==null?` · ${a} سنة`:''))}
      ${row('الرقم القومي',esc(r.nid))}
      ${row('المحافظة',esc(r.gov))}
@@ -564,6 +575,7 @@ function openEdit(id){
     if(f.type==='num'||f.type==='nid')return `<input id="e_${f.k}" class="inp" inputmode="numeric" ${f.type==='nid'?'maxlength="14" oninput="nidTyped()"':''} value="${esc(v)}">${f.type==='nid'?'<div id="nidMsg" class="hint">14 رقم. لو كتبته، تاريخ الميلاد هيتملى لوحده.</div>':''}`;
     if(f.fixed)return `<select id="e_${f.k}" class="inp"><option value="">— بدون —</option>${f.opts.concat(v&&!f.opts.includes(v)?[v]:[]).map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
     if(f.type==='choice')return `<input id="e_${f.k}" class="inp" list="dl_${f.k}" value="${esc(v)}"><datalist id="dl_${f.k}">${choiceList(f.k).map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`;
+    if(f.type==='weapon'){const w=wTypes(r);return `<div class="fc" id="e_weapon" data-orig="${esc(v)}">${WTYPES.map(t=>`<button type="button" class="fch ${w.includes(t)?'on':''}" data-v="${t}" onclick="this.classList.toggle('on')">${t}</button>`).join('')}</div><div class="hint">اختار نوع المنع لو المجند ممنوع من حمل السلاح.</div>`;}
     return `<input id="e_${f.k}" class="inp" value="${esc(v)}">`;};
   openModal(`<h2>${id?'تعديل بيانات مجند':'إضافة مجند جديد'}</h2>
    ${FIELDS.map(f=>`<label>${f.t}${f.req?' *':''}</label>${inp(f)}`).join('')}
@@ -576,7 +588,7 @@ function nidTyped(){const e=$('e_nid'),v=digits(e.value).replace(/\D/g,'');e.val
     else{m.textContent='⚠ الرقم ده فيه تاريخ ميلاد مش حقيقي';m.className='warn';}}
   else{m.textContent=`${v.length} من 14 رقم`;m.className='hint';}}
 async function saveRec(id){
-  const o={};FIELDS.forEach(f=>{let v=$('e_'+f.k).value.trim();if(f.type==='num'||f.type==='nid')v=digits(v).replace(/\D/g,'');if(f.k==='blood')v=cleanBlood(v);o[f.k]=v;});
+  const o={};FIELDS.forEach(f=>{if(f.type==='weapon'){const el=$('e_weapon'),sel=[...el.querySelectorAll('.fch.on')].map(b=>b.dataset.v),orig=el.dataset.orig||'';o.weapon=([...new Set(orig.split(' | ').filter(Boolean))].sort().join()===[...sel].sort().join())?orig:sel.join(' | ');return;}let v=$('e_'+f.k).value.trim();if(f.type==='num'||f.type==='nid')v=digits(v).replace(/\D/g,'');if(f.k==='blood')v=cleanBlood(v);o[f.k]=v;});
   if(!o.name){$('eErr').textContent='الاسم مطلوب';return;}
   const dupP=o.police&&S.recs.find(x=>x.police===o.police&&x.id!==id);
   if(dupP){$('eErr').textContent='رقم الشرطة ده متسجل قبل كده باسم: '+dupP.name;return;}
@@ -610,13 +622,13 @@ function pickExcel(){pickFile(async file=>{
       const o={name};
       FIELDS.forEach(f=>{if(f.k==='name')return;let v=g(f.k);
         if(f.type==='date')v=parseDate(v);else if(f.type==='num'||f.type==='nid')v=cleanNum(v);else v=String(v).replace(/\s+/g,' ').trim();
-        if(f.k==='blood')v=v?cleanBlood(v):'';if(f.k==='jiha')v=cleanJiha(v);o[f.k]=v;});
+        if(f.k==='blood')v=v?cleanBlood(v):'';if(f.k==='jiha')v=cleanJiha(v);if(f.k==='weapon')v=cleanWeapon(v);o[f.k]=v;});
       if(!o.birth){const ni=nidInfo(o.nid);if(ni.ok)o.birth=ni.birth;}
       recs.push(o);}
     const byP={},byN={};S.recs.forEach(e=>{if(e.police)byP[e.police]=e;if(e.nid)byN[e.nid]=e;});
     let upd=0,neu=0,dupIn=0;const seen={};
     recs.forEach(x=>{const key=x.police||x.nid;if(key){if(seen[key])dupIn++;seen[key]=1;} if((x.police&&byP[x.police])||(x.nid&&byN[x.nid]))upd++;else neu++;});
-    const nIss=recs.filter(x=>issues(x).length).length;
+    const nIss=recs.filter(x=>(x.nid||x.birth)&&issues(x).length).length;
     const found=Object.keys(best.map).map(k=>FK[k].t).join('، ');const missing=FIELDS.filter(f=>best.map[f.k]===undefined).map(f=>f.t);
     pending=recs;
     openModal(`<h2>مراجعة قبل الاستيراد</h2><div class="info">
@@ -638,10 +650,11 @@ async function doImport(mode){
   if(!pending)return;const now=Date.now();
   if(mode==='replace'){if(S.recs.length&&!confirm('هيتمسح كل الموجود ويتحط الملف الجديد. متأكد؟'))return;
     S.recs=pending.map(x=>Object.assign({id:uid(),updatedAt:now},x));}
-  else{const byP={},byN={};S.recs.forEach(e=>{if(e.police)byP[e.police]=e;if(e.nid)byN[e.nid]=e;});
-    pending.forEach(x=>{const e=(x.police&&byP[x.police])||(x.nid&&byN[x.nid]);
+  else{const byP={},byN={};S.recs.forEach(e=>{if(e.police)(byP[e.police]=byP[e.police]||[]).push(e);if(e.nid)byN[e.nid]=e;});
+    const pickP=x=>{const l=byP[x.police];if(!l)return null;if(l.length===1)return l[0];const n=norm(x.name);return l.find(e=>norm(e.name)===n)||l.find(e=>norm(e.name).split(' ').slice(0,2).join(' ')===n.split(' ').slice(0,2).join(' '))||l[0];};
+    pending.forEach(x=>{const e=(x.nid&&byN[x.nid])||(x.police&&pickP(x));
       if(e){FIELDS.forEach(f=>{if(x[f.k])e[f.k]=x[f.k];});e.updatedAt=now;}
-      else{const n=Object.assign({id:uid(),updatedAt:now},x);S.recs.push(n);if(n.police)byP[n.police]=n;if(n.nid)byN[n.nid]=n;}});}
+      else{const n=Object.assign({id:uid(),updatedAt:now},x);S.recs.push(n);if(n.police)(byP[n.police]=byP[n.police]||[]).push(n);if(n.nid)byN[n.nid]=n;}});}
   pending=null;await save();refresh();closeModal();toast(`تم ✓ — إجمالي المجندين دلوقتي ${S.recs.length}`);
 }
 
@@ -649,7 +662,7 @@ async function doImport(mode){
 function exportExcel(){
   const list=filtered();if(!list.length){toast('مفيش بيانات للتصدير');return;}
   const data=[FIELDS.map(f=>f.t).concat(['ملاحظات المراجعة'])].concat(list.map(r=>FIELDS.map(f=>f.type==='date'?showDate(r[f.k]):(r[f.k]||'')).concat([issues(r).join(' — ')])));
-  const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=[{wch:5},{wch:10},{wch:32},{wch:12},{wch:12},{wch:18},{wch:18},{wch:12},{wch:16},{wch:8},{wch:10},{wch:12},{wch:40}];
+  const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=[{wch:5},{wch:10},{wch:32},{wch:12},{wch:12},{wch:18},{wch:18},{wch:12},{wch:16},{wch:8},{wch:10},{wch:12},{wch:18},{wch:40}];
   const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,ws,'المجندين');
   const t=new Date();XLSX.writeFile(wb,`المجندين-${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}.xlsx`);
   toast(`اتصدر ${list.length} مجند`);
