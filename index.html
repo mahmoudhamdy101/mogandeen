@@ -312,7 +312,7 @@ function cleanNum(v){let s=digits(v).replace(/\s/g,'');if(/^\d+(\.0+)?$/.test(s)
 function cleanBlood(v){let s=String(v??'').toUpperCase().replace(/\s/g,'').replace(/[−–—_]/g,'-').replace(/\+\+/,'+').replace(/-+/,'-').replace(/0/g,'O');return s;}
 const WTYPES=['طبي','سياسي','جنائي'];
 function cleanWeapon(v){const out=[];String(v??'').split(/[|,،\-\/\s+]+/).forEach(t=>{const n=norm(t);if(!n)return;
-  const h=WTYPES.find(w=>n.includes(norm(w).slice(0,3)));if(h)out.push(h);});return out.join(' | ');}
+  const h=WTYPES.find(w=>n.includes(norm(w).slice(0,3)));if(h&&!out.includes(h))out.push(h);});return WTYPES.filter(w=>out.includes(w)).join(' | ');}
 function wTypes(r){return [...new Set((r.weapon||'').split(' | ').filter(Boolean))];}
 function cleanJiha(v){v=String(v??'').trim();if(!v)return '';const n=norm(v).replace(/\s/g,'').replace(/^ال(?=امن$)/,'');
   const hit=FK.jiha.opts.find(o=>{const m=norm(o).replace(/\s/g,'');return m===n||m.replace(/^ال/,'')===n;});return hit||v;}
@@ -400,7 +400,7 @@ function enterMain(){
     setTimeout(()=>toast('بقالك أكتر من أسبوع من غير نسخة احتياطية. من القائمة ← إرسال ملف تحديث',4500),800);
 }
 function refresh(){buildIndex();render();if(tab==='units')renderUnits();if(tab==='stats')renderStats();if(tab==='menu')renderMenu();if(curId)renderDetail();}
-function buildIndex(){S.recs.forEach(r=>{r._n=norm(r.name);r._g=normKey(r.gov);r._m=normKey(r.markaz);r._i=issues(r).length;});}
+function buildIndex(){S.recs.forEach(r=>{if(r.weapon){const w=cleanWeapon(r.weapon);if(w!==r.weapon)r.weapon=w;}r._n=norm(r.name);r._g=normKey(r.gov);r._m=normKey(r.markaz);r._i=issues(r).length;});}
 
 /* ---------- التبويبات ---------- */
 function showTab(t){tab=t;
@@ -588,7 +588,7 @@ function nidTyped(){const e=$('e_nid'),v=digits(e.value).replace(/\D/g,'');e.val
     else{m.textContent='⚠ الرقم ده فيه تاريخ ميلاد مش حقيقي';m.className='warn';}}
   else{m.textContent=`${v.length} من 14 رقم`;m.className='hint';}}
 async function saveRec(id){
-  const o={};FIELDS.forEach(f=>{if(f.type==='weapon'){const el=$('e_weapon'),sel=[...el.querySelectorAll('.fch.on')].map(b=>b.dataset.v),orig=el.dataset.orig||'';o.weapon=([...new Set(orig.split(' | ').filter(Boolean))].sort().join()===[...sel].sort().join())?orig:sel.join(' | ');return;}let v=$('e_'+f.k).value.trim();if(f.type==='num'||f.type==='nid')v=digits(v).replace(/\D/g,'');if(f.k==='blood')v=cleanBlood(v);o[f.k]=v;});
+  const o={};FIELDS.forEach(f=>{if(f.type==='weapon'){o.weapon=WTYPES.filter(t=>$('e_weapon').querySelector(`.fch.on[data-v="${t}"]`)).join(' | ');return;}let v=$('e_'+f.k).value.trim();if(f.type==='num'||f.type==='nid')v=digits(v).replace(/\D/g,'');if(f.k==='blood')v=cleanBlood(v);o[f.k]=v;});
   if(!o.name){$('eErr').textContent='الاسم مطلوب';return;}
   const dupP=o.police&&S.recs.find(x=>x.police===o.police&&x.id!==id);
   if(dupP){$('eErr').textContent='رقم الشرطة ده متسجل قبل كده باسم: '+dupP.name;return;}
