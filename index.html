@@ -385,6 +385,7 @@ document.addEventListener('visibilitychange',()=>{
   else if(S.key&&hiddenAt&&Date.now()-hiddenAt>3*60*1000)lockNow();
 });
 
+let BFIX=0;
 /* ================= الواجهة ================= */
 const UNITS=FK.jiha.opts;
 const MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -401,8 +402,8 @@ function enterMain(){
   if(S.role==='admin'&&S.recs.length&&Date.now()-(S.lastBackup||0)>7*86400000)
     setTimeout(()=>toast('بقالك أكتر من أسبوع من غير نسخة احتياطية. من القائمة ← إرسال ملف تحديث',4500),800);
 }
-function refresh(){buildIndex();render();if(tab==='units')renderUnits();if(tab==='stats')renderStats();if(tab==='menu')renderMenu();if(curId)renderDetail();}
-function buildIndex(){S.recs.forEach(r=>{if(r.weapon){const w=cleanWeapon(r.weapon);if(w!==r.weapon)r.weapon=w;}r._n=norm(r.name);r._g=normKey(r.gov);r._m=normKey(r.markaz);r._i=issues(r).length;});}
+function refresh(){buildIndex();if(BFIX&&S.role==='admin'){const n=BFIX;BFIX=0;save().then(()=>toast(`اتصلح تاريخ الميلاد لـ ${n} مجند من الرقم القومي`));}else BFIX=0;render();if(tab==='units')renderUnits();if(tab==='stats')renderStats();if(tab==='menu')renderMenu();if(curId)renderDetail();}
+function buildIndex(){S.recs.forEach(r=>{if(r.nid){const ni=nidInfo(r.nid);if(ni.ok&&r.birth!==ni.birth){r.birth=ni.birth;BFIX++;}}if(r.weapon){const w=cleanWeapon(r.weapon);if(w!==r.weapon)r.weapon=w;}r._n=norm(r.name);r._g=normKey(r.gov);r._m=normKey(r.markaz);r._i=issues(r).length;});}
 
 /* ---------- التبويبات ---------- */
 function showTab(t){tab=t;
@@ -594,6 +595,7 @@ function nidTyped(){const e=$('e_nid'),v=digits(e.value).replace(/\D/g,'');e.val
 async function saveRec(id){
   const o={};FIELDS.forEach(f=>{if(f.type==='weapon'){o.weapon=WTYPES.filter(t=>$('e_weapon').querySelector(`.fch.on[data-v="${t}"]`)).join(' | ');return;}let v=$('e_'+f.k).value.trim();if(f.type==='num'||f.type==='nid')v=digits(v).replace(/\D/g,'');if(f.k==='blood')v=cleanBlood(v);o[f.k]=v;});
   if(!o.name){$('eErr').textContent='الاسم مطلوب';return;}
+  {const ni=nidInfo(o.nid);if(ni.ok)o.birth=ni.birth;}
   const dupP=o.police&&S.recs.find(x=>x.police===o.police&&x.id!==id);
   if(dupP){$('eErr').textContent='رقم الشرطة ده متسجل قبل كده باسم: '+dupP.name;return;}
   const dupN=o.nid&&S.recs.find(x=>x.nid===o.nid&&x.id!==id);
@@ -627,7 +629,7 @@ function pickExcel(){pickFile(async file=>{
       FIELDS.forEach(f=>{if(f.k==='name')return;let v=g(f.k);
         if(f.type==='date')v=parseDate(v);else if(f.type==='num'||f.type==='nid')v=cleanNum(v);else v=String(v).replace(/\s+/g,' ').trim();
         if(f.k==='blood')v=v?cleanBlood(v):'';if(f.k==='jiha')v=cleanJiha(v);if(f.k==='weapon')v=cleanWeapon(v);o[f.k]=v;});
-      if(!o.birth){const ni=nidInfo(o.nid);if(ni.ok)o.birth=ni.birth;}
+      {const ni=nidInfo(o.nid);if(ni.ok)o.birth=ni.birth;}
       recs.push(o);}
     const byP={},byN={};S.recs.forEach(e=>{if(e.police)byP[e.police]=e;if(e.nid)byN[e.nid]=e;});
     let upd=0,neu=0,dupIn=0;const seen={};
