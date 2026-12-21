@@ -132,6 +132,9 @@ nav.tabs button{color:#475569;font-weight:700}
 .ucard.wcard{background:#fef2f2;border-color:#fecaca}.ucard.wcard span,.ucard.wcard b{color:#b91c1c}
 .savebar{display:flex;align-items:center;gap:8px;padding:10px 4px 2px}.savebar span{flex:1;font-size:14px;font-weight:700;color:var(--t2)}
 .savebar button{height:36px;padding:0 16px;border-radius:10px;border:1px solid var(--p);background:#fff;color:var(--p);font-weight:800;font-size:14px}
+.savebar .savebtn{background:var(--p);color:#fff;padding:0 18px}
+.smenu{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.smenu button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;border:1.5px solid var(--bd);border-radius:14px;background:#fff;text-align:right;font-family:inherit}
+.smenu button b{font-size:17px;color:var(--ink)}.smenu button span{font-size:12.5px;color:var(--mut)}.smenu button:active{border-color:var(--p);background:var(--pl)}
 /* الكمبيوتر: عمود في النص */
 @media (min-width:900px){
   body{font-size:17px}
@@ -459,7 +462,7 @@ function render(more){
     ?`<div class="empty">لسه مفيش مجندين.<br>افتح <b>القائمة ← استيراد من إكسل</b><br>أو دوس <b>+</b> عشان تضيف مجند بإيدك.</div>`
     :`<div class="empty">مفيش بيانات. اطلب ملف تحديث من المدير.</div>`;return;}
   if(!res.length){$('list').innerHTML=`<div class="empty">مفيش نتيجة</div>`;return;}
-  let html=`<div class="savebar"><span>حفظ النتيجة (${res.length})</span><button onclick="saveResult('pdf')">PDF</button><button onclick="saveResult('img')">صورة</button></div>`;
+  let html=`<div class="savebar"><span>النتيجة: ${res.length} مجند</span><button class="savebtn" onclick="openSaveMenu()">💾 حفظ / طباعة</button></div>`;
   if(F.sort==='unit'&&!q.words.length){
     const groups=UNITS.concat(['—']).concat([...new Set(res.map(r=>val(r,'jiha')))].filter(u=>u!=='—'&&!UNITS.includes(u)));
     let left=shown;
@@ -525,8 +528,7 @@ function renderMenu(){
   $('p_menu').innerHTML=`<h2 class="ph">القائمة</h2><div class="card">
    ${A?`<button class="mi" onclick="pickExcel()">📥 استيراد من إكسل</button><button class="mi" onclick="shareUpdate()">📤 إرسال ملف تحديث / نسخة احتياطية</button>`:`<button class="mi" onclick="pickUpdate()">🔄 فتح ملف تحديث جديد</button>`}
    <button class="mi" onclick="exportExcel()">📊 تصدير إكسل (حسب البحث والفلاتر)</button>
-   <button class="mi" onclick="saveResult('pdf')">📄 حفظ PDF (حسب البحث والفلاتر)</button>
-   <button class="mi" onclick="saveResult('img')">🖼️ حفظ صورة (حسب البحث والفلاتر)</button>
+   <button class="mi" onclick="openSaveMenu()">💾 حفظ الكشف: PDF / وورد / إكسل / صورة (حسب البحث والفلاتر)</button>
    ${A?`<button class="mi" onclick="pickUpdate()">♻ استرجاع من نسخة احتياطية</button><button class="mi" onclick="changePw()">🔑 تغيير الباسورد</button>`:''}
    <button class="mi" onclick="lockNow()">🔒 قفل التطبيق دلوقتي</button></div>
    <div class="info">عدد المجندين: <b>${S.recs.length}</b><br>آخر تعديل على البيانات: ${fmtTime(S.updatedAt)}${A?`<br>آخر ملف تحديث اتبعت: ${fmtTime(S.lastBackup)}`:''}</div>
@@ -767,6 +769,36 @@ async function saveResult(kind){const list=filtered();if(!list.length){toast('م
   else{if(cvs.length>10&&!confirm(`النتيجة ${cvs.length} صفحة = ${cvs.length} صورة. الأحسن PDF. تكمل صور؟`))return;
     const fs=[];for(let i=0;i<cvs.length;i++)fs.push(new File([await toJpeg(cvs[i])],xName('jpg',cvs.length>1?i+1:0),{type:'image/jpeg'}));await deliver(fs);}
   toast(`اتحفظ ${list.length} مجند (${cvs.length} صفحة)`);}
+
+/* ---------- قايمة الحفظ: PDF / صورة / وورد / إكسل ---------- */
+function openSaveMenu(){const n=filtered().length;if(!n){toast('مفيش نتيجة للحفظ');return;}
+  openModal(`<h2>حفظ الكشف (${n} مجند)</h2><div class="hint" style="margin-bottom:12px">${esc(exportDesc())}</div>
+   <div class="smenu">
+    <button onclick="closeModal();saveResult('pdf')"><b>📄 PDF</b><span>للطباعة والإرسال، شكله ثابت</span></button>
+    <button onclick="closeModal();saveWord()"><b>📝 وورد</b><span>تقدر تعدل فيه قبل الطباعة</span></button>
+    <button onclick="closeModal();saveXlsx()"><b>📊 إكسل</b><span>جدول تقدر ترتب وتعدل فيه</span></button>
+    <button onclick="closeModal();saveResult('img')"><b>🖼️ صورة</b><span>للواتساب، كل 27 مجند صورة</span></button>
+   </div><button class="btn sec" onclick="closeModal()">إلغاء</button>`);}
+function xDate(){const t=new Date();return `${pad(t.getDate())}/${pad(t.getMonth()+1)}/${t.getFullYear()}`;}
+async function saveWord(){const list=filtered();if(!list.length)return;
+  const th=XCOLS.map(c=>`<th>${esc(c[0])}</th>`).join('');
+  const rows=list.map((r,i)=>'<tr>'+xRow(r,i).map((v,j)=>`<td${j===2?' class="nm"':''}${j===11&&v?' class="w"':''}${[1,4,8,9,10].includes(j)?' dir="ltr"':''}>${esc(v)}</td>`).join('')+'</tr>').join('');
+  const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>كشف المجندين</title>
+<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->
+<style>@page Section1{size:841.9pt 595.3pt;mso-page-orientation:landscape;margin:28pt 24pt 28pt 24pt}div.Section1{page:Section1}
+body{font-family:Arial;direction:rtl}h1{font-size:18pt;margin:0}p{margin:2pt 0;font-size:11pt}
+table{border-collapse:collapse;width:100%;direction:rtl}th{background:#1d4ed8;color:#fff;font-size:9.5pt;padding:3pt;border:1px solid #64748b}
+td{font-size:9.5pt;padding:2pt 3pt;border:1px solid #94a3b8;text-align:center}td.nm{text-align:right;font-weight:bold}td.w{color:#b91c1c}thead{display:table-header-group}</style></head>
+<body dir="rtl"><div class="Section1"><h1>كشف المجندين</h1><p><b>${esc(exportDesc())}</b></p><p>العدد: ${list.length} مجند — التاريخ: ${xDate()}</p>
+<table dir="rtl"><thead><tr>${th}</tr></thead><tbody>${rows}</tbody></table></div></body></html>`;
+  await deliver([new File(['\ufeff'+html],xName('doc'),{type:'application/msword'})]);toast(`اتحفظ وورد: ${list.length} مجند`);}
+async function saveXlsx(){const list=filtered();if(!list.length)return;
+  const aoa=[['كشف المجندين'],[exportDesc()],[`العدد: ${list.length} مجند — التاريخ: ${xDate()}`],[],XCOLS.map(c=>c[0])].concat(list.map((r,i)=>xRow(r,i)));
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[5,11,32,8,12,11,13,15,12,17,7,16].map(w=>({wch:w}));ws['!merges']=[0,1,2].map(r=>({s:{r,c:0},e:{r,c:11}}));
+  ws['!margins']={left:0.3,right:0.3,top:0.4,bottom:0.4,header:0.2,footer:0.2};ws['!autofilter']={ref:`A5:L${aoa.length}`};
+  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}],Names:[{Name:'_xlnm.Print_Titles',Sheet:0,Ref:"'الكشف'!$5:$5"}]};XLSX.utils.book_append_sheet(wb,ws,'الكشف');
+  const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});
+  await deliver([new File([buf],xName('xlsx'),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})]);toast(`اتحفظ إكسل: ${list.length} مجند`);}
 
 
 </script>
