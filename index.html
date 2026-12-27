@@ -144,6 +144,7 @@ nav.tabs{display:flex;flex-wrap:nowrap}nav.tabs button{flex:1 1 0;min-width:0;fo
 .sync.wait{background:#fef3c7;color:#92400e}.sync.bad{background:#fee2e2;color:#991b1b}.sync.run{background:rgba(255,255,255,.3)}
 .urow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 12px;border-bottom:1px solid #dde3ec}.urow>div{flex:1 1 100%}.urow.off b{text-decoration:line-through;color:var(--mut)}
 .inp.sm{height:36px;width:auto;flex:1;font-size:14px;padding:0 8px}.btn.sm{height:36px;width:auto;margin:0;padding:0 12px;font-size:13px}.red{color:#b91c1c}.badge2{background:var(--pl);color:var(--p);border-radius:8px;padding:2px 8px;font-size:13px;font-weight:700}
+.ucard.dark{background:#334155;border-color:#334155}.ucard.dark span,.ucard.dark b{color:#fff}
 /* الكمبيوتر: عمود في النص */
 @media (min-width:900px){
   body{font-size:17px}
@@ -569,10 +570,9 @@ function resetTF(){TF={...EMPTY_F,sort:TF.sort};drawFilters();}
 /* ---------- الجهات ---------- */
 function renderUnits(){
   const m={};S.recs.forEach(r=>{const v=val(r,'jiha');m[v]=(m[v]||0)+1;});const nIss=S.recs.filter(r=>r._i).length;
-  $('p_units').innerHTML=`<h2 class="ph">الجهات</h2><div class="ugrid">${UNITS.map(u=>`<button class="ucard" onclick="goUnit('${u}')"><span>${u}</span><b>${m[u]||0}</b></button>`).join('')}</div>
+  $('p_units').innerHTML=`<h2 class="ph">الجهات</h2><div class="ugrid">${UNITS.map(u=>`<button class="ucard" onclick="goUnit('${u}')"><span>${u}</span><b>${m[u]||0}</b></button>`).join('')}<button class="ucard dark" onclick="F={...EMPTY_F,strike:'شطب غير مسرح',sort:'unit'};$('q').value='';showTab('list');render()"><span>شطب غير مسرح</span><b>${S.recs.filter(isNonDis).length}</b></button></div>
    <div class="two" style="margin-top:10px"><button class="ucard wide dash" onclick="goUnit('—')"><span>بدون جهة</span><b>${m['—']||0}</b></button>
    <button class="ucard wide warnc" onclick="F={...EMPTY_F,review:'1',sort:F.sort};showTab('list');render()"><span>محتاج مراجعة</span><b>${nIss}</b></button></div>
-   <button class="ucard wide" style="margin-top:10px;width:100%" onclick="F={...EMPTY_F,strike:'شطب غير مسرح',sort:'unit'};$('q').value='';showTab('list');render()"><span>شطب غير مسرح <small style="font-weight:500;color:var(--mut)">(لسه على قوة جهاتهم)</small></span><b>${S.recs.filter(isNonDis).length}</b></button>
    <button class="ucard wide wcard" style="margin-top:10px;width:100%" onclick="showTab('bans')"><span>الممنوعين من حمل السلاح</span><b>${S.recs.filter(r=>r.weapon).length}</b></button>`;
 }
 function goUnit(u){F={...EMPTY_F,jiha:u,sort:'serial'};$('q').value='';showTab('list');render();}
