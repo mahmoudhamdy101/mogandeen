@@ -140,6 +140,10 @@ nav.tabs button{color:#475569;font-weight:700}
 .banrow{display:grid;grid-template-columns:1fr 1fr 40px;gap:6px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px dashed var(--bd)}.banrow .bdt{grid-column:1/-1;height:auto;min-height:70px;padding:8px;font-size:14px;line-height:1.6;resize:vertical}
 .ban .bd{margin:4px 0 0;font-size:13.5px;line-height:1.7;color:var(--t2);background:#fef2f2;border-radius:8px;padding:6px 8px;white-space:pre-wrap}.bdel{border:1px solid var(--bd);background:#fff;border-radius:10px;color:#b91c1c;font-size:16px}
 nav.tabs{display:flex;flex-wrap:nowrap}nav.tabs button{flex:1 1 0;min-width:0;font-size:13px;padding-left:2px;padding-right:2px;white-space:nowrap}
+.sync{display:block;margin:-4px 0 8px;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:12.5px;font-weight:700;border-radius:8px;padding:3px 10px;font-family:inherit}
+.sync.wait{background:#fef3c7;color:#92400e}.sync.bad{background:#fee2e2;color:#991b1b}.sync.run{background:rgba(255,255,255,.3)}
+.urow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 12px;border-bottom:1px solid #dde3ec}.urow>div{flex:1 1 100%}.urow.off b{text-decoration:line-through;color:var(--mut)}
+.inp.sm{height:36px;width:auto;flex:1;font-size:14px;padding:0 8px}.btn.sm{height:36px;width:auto;margin:0;padding:0 12px;font-size:13px}.red{color:#b91c1c}.badge2{background:var(--pl);color:var(--p);border-radius:8px;padding:2px 8px;font-size:13px;font-weight:700}
 /* الكمبيوتر: عمود في النص */
 @media (min-width:900px){
   body{font-size:17px}
@@ -157,37 +161,29 @@ nav.tabs{display:flex;flex-wrap:nowrap}nav.tabs button{flex:1 1 0;min-width:0;fo
 <div id="vLock" class="lock hide">
   <div class="lockbox">
     <h1>بيانات المجندين</h1>
-    <div id="lkFirst" class="hide">
-      <p>أول مرة تفتح التطبيق على الموبايل ده.<br>اختار نوع الجهاز:</p>
-      <button class="btn" onclick="showSetup('admin')">أنا المدير (هضيف وأعدّل البيانات)</button>
-      <button class="btn sec" onclick="showSetup('viewer')">مستخدم مشاهدة (هستلم ملف تحديث)</button>
+    <div id="lkLogin" class="hide">
+      <p>ادخل باسم المستخدم والباسورد اللي المدير عملهولك.</p>
+      <div id="lgSrvBox" class="hide"><label>رابط السيرفر</label><input id="lgSrv" class="inp" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec"></div>
+      <label>اسم المستخدم</label><input id="lgU" class="inp" autocomplete="username">
+      <label>الباسورد</label><input id="lgP" class="inp" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+      <div id="lgOld" class="hint hide">البرنامج بقى أونلاين. بعد ما تدخل، لو السيرفر لسه فاضي هيطلب منك الباسورد القديم عشان يرفع بياناتك.</div>
+      <div id="lgErr" class="err"></div>
+      <button id="lgBtn" class="btn" onclick="doLogin()">دخول</button>
+      <div class="hint">أول مرة خالص؟ أول اسم وباسورد يدخلوا على السيرفر بيبقوا حساب المدير.</div>
     </div>
-    <div id="lkAdmin" class="hide">
-      <p>اختار باسورد للتطبيق. هتحتاجه كل مرة تفتح، والمستخدمين التانيين هيحتاجوه عشان يفتحوا ملف التحديث.</p>
-      <label>الباسورد (6 حروف أو أرقام على الأقل)</label>
-      <input id="aP1" class="inp" type="password" autocomplete="new-password">
-      <label>اكتب الباسورد تاني للتأكيد</label>
-      <input id="aP2" class="inp" type="password" autocomplete="new-password">
-      <div class="warn">مهم: لو نسيت الباسورد مفيش أي طريقة لاسترجاع البيانات.</div>
-      <div id="aErr" class="err"></div>
-      <button class="btn" onclick="setupAdmin()">حفظ وبدء الاستخدام</button>
-      <button class="btn sec" onclick="showFirst()">رجوع</button>
-    </div>
-    <div id="lkViewer" class="hide">
-      <p>افتح ملف التحديث اللي المدير بعتهولك واكتب الباسورد اللي المدير قالهولك.</p>
-      <label>ملف التحديث</label>
-      <input id="vFile" class="inp" type="file">
-      <label>الباسورد</label>
-      <input id="vP" class="inp" type="password">
-      <div id="vErr" class="err"></div>
-      <button class="btn" onclick="setupViewer()">فتح الملف</button>
-      <button class="btn sec" onclick="showFirst()">رجوع</button>
+    <div id="lkLegacy" class="hide">
+      <p>السيرفر لسه فاضي، وعلى الموبايل ده بيانات قديمة.<br>اكتب <b>الباسورد القديم</b> بتاع البرنامج عشان ترفعها على السيرفر.</p>
+      <input id="lgcP" class="inp" type="password">
+      <div id="lgcErr" class="err"></div><span id="lgcN"></span>
+      <button id="lgcBtn" class="btn" onclick="legacyUpload()">ارفع البيانات</button>
+      <button class="btn sec" onclick="legacySkip()">لا، ابدأ فاضي</button>
     </div>
     <div id="lkUnlock" class="hide">
-      <p>اكتب الباسورد للدخول</p>
+      <p>أهلًا <b id="uName"></b><br>اكتب الباسورد بتاعك للدخول</p>
       <input id="uP" class="inp" type="password" onkeydown="if(event.key==='Enter')unlock()">
       <div id="uErr" class="err"></div>
       <button class="btn" onclick="unlock()">دخول</button>
+      <button class="btn sec" onclick="logout()">دخول بحساب تاني</button>
     </div>
   </div>
 </div>
@@ -195,7 +191,7 @@ nav.tabs{display:flex;flex-wrap:nowrap}nav.tabs button{flex:1 1 0;min-width:0;fo
 <div id="vMain" class="hide">
   <div id="p_list">
     <div class="top">
-      <div class="tr"><h1>المجندين <span id="roleBadge" class="badge"></span></h1><span id="cnt" class="cnt"></span></div>
+      <div class="tr"><h1>المجندين <span id="roleBadge" class="badge"></span></h1><span id="cnt" class="cnt"></span></div><button id="syncSt" class="sync ok" onclick="syncNow()"></button>
       <div class="sb">
         <label class="sbox" style="margin:0">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -281,12 +277,14 @@ async function decryptBlob(blob,pw){const salt=unb64(blob.salt);const key=await 
   return {obj:JSON.parse(dec.decode(pt)),key,salt};}
 
 /* ================= الحالة ================= */
-let S={role:null,key:null,salt:null,recs:[],updatedAt:0,lastBackup:0};
+let S={role:null,urole:null,user:null,token:null,pw:null,key:null,salt:null,recs:[],synced:{},lastPull:0,lastSync:0,updatedAt:0};
 let meta=null;
-async function save(touch=true){
+async function save(touch=true,noSync=false){
   if(touch)S.updatedAt=Date.now();
-  const blob=await encryptObj({recs:S.recs,updatedAt:S.updatedAt,lastBackup:S.lastBackup},S.key,S.salt);
+  if(!S.key)return;
+  const blob=await encryptObj({recs:S.recs,synced:S.synced,lastPull:S.lastPull,lastSync:S.lastSync,updatedAt:S.updatedAt,user:S.user,urole:S.urole,token:S.token},S.key,S.salt);
   await kvSet('vault',blob);
+  if(!noSync)scheduleSync();else showSync();
 }
 
 /* ================= أدوات ================= */
@@ -356,54 +354,101 @@ function issues(r){const out=[];const ni=nidInfo(r.nid);
   if(isYMD(r.enlist)&&isYMD(r.birth)){const a=age(r.birth)-age(r.enlist);if(a<17)out.push(`سنه وقت التجنيد ${a} سنة — راجع التاريخين`);}
   return out;}
 
-/* ================= البداية والقفل ================= */
+/* ================= السيرفر والمزامنة ================= */
+const SERVER_URL='https://script.google.com/macros/s/AKfycbwZGOzMFboPoh423tXlsPXGTyE83bP_11WQwypsFb4tCfCUrygax43uxECqfO3y_5Rd/exec';
+function serverUrl(){return SERVER_URL||localStorage.getItem('mog_server')||'';}
+const SKEYS=FIELDS.map(f=>f.k);
+function recHash(r){return SKEYS.map(k=>String(r[k]??'')).join('\u0001');}
+async function api(action,data={}){const u=serverUrl();if(!u)throw new Error('لسه مفيش رابط سيرفر');
+  let r;try{r=await fetch(u,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,token:S.token},data))});}
+  catch(e){const x=new Error('مفيش نت أو السيرفر مش بيرد');x.net=true;throw x;}
+  let j;try{j=await r.json();}catch(e){const x=new Error('السيرفر رد بحاجة مش مفهومة');x.net=true;throw x;}
+  if(!j.ok){const x=new Error(j.err||'حصلت مشكلة');if(j.err==='AUTH')x.auth=true;throw x;}return j;}
+const ROLE_AR={admin:'مدير',editor:'تعديل',viewer:'مشاهدة'};
+function setRole(r){S.urole=r;S.role=r==='viewer'?'viewer':'admin';}
+let syncing=false,syncTimer=null,syncErr='';
+function pendingChanges(){const ch=[],have=new Set();
+  S.recs.forEach(r=>{have.add(r.id);if(S.synced[r.id]!==recHash(r)){const o={id:r.id};SKEYS.forEach(k=>o[k]=r[k]??'');ch.push(o);}});
+  Object.keys(S.synced).forEach(id=>{if(!have.has(id))ch.push({id,deleted:true});});return ch;}
+function scheduleSync(ms=1500){clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncNow(),ms);}
+async function relogin(){if(!S.pw||!S.user)throw new Error('AUTH');const j=await api('login',{user:S.user,pass:S.pw});S.token=j.token;setRole(j.role);}
+async function syncNow(opts={}){
+  if(syncing||!S.key||!serverUrl())return;syncing=true;syncErr='';showSync();let changed=false;
+  try{
+    const run=async fn=>{try{return await fn();}catch(e){if(e.auth){await relogin();return await fn();}throw e;}};
+    if(S.urole!=='viewer'){const ch=pendingChanges();
+      for(let i=0;i<ch.length;i+=300){const part=ch.slice(i,i+300);await run(()=>api('push',{changes:part}));
+        part.forEach(c=>{if(c.deleted)delete S.synced[c.id];else S.synced[c.id]=recHash(c);});changed=true;}}
+    const j=await run(()=>api('pull',{since:S.lastPull||0}));
+    if(j.role&&j.role!==S.urole){setRole(j.role);applyRole();}
+    if(j.rows.length){const byId=new Map(S.recs.map(r=>[r.id,r]));
+      j.rows.forEach(x=>{if(x.deleted==='1'){byId.delete(x.id);delete S.synced[x.id];return;}
+        const o={id:x.id,updatedAt:x.updatedAt,updatedBy:x.updatedBy};SKEYS.forEach(k=>o[k]=x[k]??'');byId.set(x.id,o);S.synced[x.id]=recHash(o);});
+      S.recs=[...byId.values()];changed=true;}
+    S.lastPull=j.now;S.lastSync=Date.now();
+  }catch(e){
+    if(/موقوف|غلط/.test(e.message)&&!e.net){syncing=false;await forceLogout('الحساب ده اتوقف أو الباسورد اتغير. ادخل تاني.');return;}
+    syncErr=e.net?'مفيش نت — التعديلات محفوظة على الموبايل وهتترفع لما النت يرجع':e.message;
+  }
+  syncing=false;
+  if(changed||S.lastSync){await save(false,true);}
+  if(changed&&!opts.quiet)refresh();showSync();}
+function showSync(){const el=$('syncSt');if(!el)return;const n=S.key?pendingChanges().length:0;
+  el.className='sync '+(syncing?'run':syncErr?'bad':n?'wait':'ok');
+  el.textContent=syncing?'⏳ بيزامن...':syncErr?(n?`⚠ ${n} تعديل مستني النت`:'⚠ مفيش نت'):n?`⏳ ${n} تعديل لسه مترفعش`:'✓ متزامن';
+  el.title=syncErr||('آخر مزامنة: '+fmtTime(S.lastSync));}
+window.addEventListener('online',()=>scheduleSync(500));
+setInterval(()=>{if(S.key&&!document.hidden)syncNow({quiet:false});},60000);
+
+/* ================= البداية والدخول ================= */
 function lockView(which){$('vMain').classList.add('hide');$('vLock').classList.remove('hide');
-  ['lkFirst','lkAdmin','lkViewer','lkUnlock'].forEach(x=>$(x).classList.toggle('hide',x!==which));}
-function showFirst(){lockView('lkFirst');}
-function showSetup(r){lockView(r==='admin'?'lkAdmin':'lkViewer');}
+  ['lkLogin','lkUnlock','lkLegacy'].forEach(x=>$(x).classList.toggle('hide',x!==which));}
 async function boot(){
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   meta=await kvGet('meta');
-  if(!meta){showFirst();return;}
-  lockView('lkUnlock');setTimeout(()=>$('uP').focus(),200);
-}
-async function setupAdmin(){
-  const p1=$('aP1').value,p2=$('aP2').value;$('aErr').textContent='';
-  if(p1.length<6){$('aErr').textContent='الباسورد لازم يكون 6 حروف أو أرقام على الأقل';return;}
-  if(p1!==p2){$('aErr').textContent='الباسوردين مش زي بعض';return;}
-  S.salt=crypto.getRandomValues(new Uint8Array(16));S.key=await deriveKey(p1,S.salt);S.role='admin';S.recs=[];
-  await save();meta={role:'admin'};await kvSet('meta',meta);$('aP1').value=$('aP2').value='';
-  enterMain();toast('تمام. ابدأ من القائمة ← استيراد من إكسل');
-}
-async function readUpdateFile(file,pw){
-  const txt=await file.text();let j;
-  try{j=JSON.parse(txt);}catch(e){throw new Error('الملف ده مش ملف تحديث صحيح');}
-  if(j.app!=='mogandeen'||!j.data)throw new Error('الملف ده مش ملف تحديث بتاع تطبيق المجندين');
-  try{return await decryptBlob(j,pw);}catch(e){throw new Error('الباسورد غلط');}
-}
-async function setupViewer(){
-  $('vErr').textContent='';const f=$('vFile').files[0],pw=$('vP').value;
-  if(!f){$('vErr').textContent='اختار الملف الأول';return;}
-  if(!pw){$('vErr').textContent='اكتب الباسورد';return;}
-  try{const r=await readUpdateFile(f,pw);
-    S.key=r.key;S.salt=r.salt;S.role='viewer';S.recs=r.obj.recs||[];S.updatedAt=r.obj.updatedAt||Date.now();
-    await save(false);meta={role:'viewer'};await kvSet('meta',meta);$('vP').value='';
-    enterMain();toast(`تم تحميل ${S.recs.length} مجند`);
-  }catch(e){$('vErr').textContent=e.message;}
-}
+  if(meta&&meta.mode==='online'){$('uName').textContent=meta.user;lockView('lkUnlock');setTimeout(()=>$('uP').focus(),200);return;}
+  showLogin();}
+function showLogin(){lockView('lkLogin');$('lgSrvBox').classList.toggle('hide',!!SERVER_URL);if(!SERVER_URL)$('lgSrv').value=localStorage.getItem('mog_server')||'';
+  $('lgOld').classList.toggle('hide',!(meta&&meta.role));}
+async function doLogin(){
+  const user=$('lgU').value.trim(),pass=$('lgP').value,er=$('lgErr');er.textContent='';
+  if(!SERVER_URL){const s=$('lgSrv').value.trim();if(!/^(https:\/\/script\.google(usercontent)?\.com\/|http:\/\/localhost:)/.test(s)){er.textContent='حط رابط السيرفر اللي بيبدأ بـ https://script.google.com/';return;}localStorage.setItem('mog_server',s);}
+  if(!user||!pass){er.textContent='اكتب اسم المستخدم والباسورد';return;}
+  $('lgBtn').disabled=true;$('lgBtn').textContent='جاري الدخول...';
+  try{const j=await api('login',{user,pass});
+    const oldBlob=meta&&meta.role?await kvGet('vault'):null;
+    S.token=j.token;S.user=j.user;setRole(j.role);S.pw=pass;S.salt=crypto.getRandomValues(new Uint8Array(16));S.key=await deriveKey(pass,S.salt);
+    S.recs=[];S.synced={};S.lastPull=0;S.lastSync=0;S.updatedAt=0;
+    await syncNow({quiet:true});if(syncErr)throw new Error(syncErr);
+    if(oldBlob&&!S.recs.length&&S.urole!=='viewer'){S._old=oldBlob;lockView('lkLegacy');$('lgcN').textContent='';return;}
+    await finishLogin();
+  }catch(e){er.textContent=e.message;S.key=null;}
+  $('lgBtn').disabled=false;$('lgBtn').textContent='دخول';}
+async function finishLogin(){meta={mode:'online',user:S.user,urole:S.urole};await save(false,true);await kvSet('meta',meta);$('lgP').value='';enterMain();
+  toast(`أهلًا ${S.user} — ${S.recs.length} مجند`);}
+async function legacyUpload(){const pw=$('lgcP').value,er=$('lgcErr');er.textContent='';
+  try{const r=await decryptBlob(S._old,pw);const recs=r.obj.recs||[];
+    $('lgcBtn').disabled=true;$('lgcBtn').textContent=`جاري رفع ${recs.length} مجند...`;
+    S.recs=recs;await syncNow({quiet:true});if(syncErr)throw new Error(syncErr);delete S._old;await finishLogin();toast(`اترفع ${recs.length} مجند على السيرفر ✓`);
+  }catch(e){er.textContent=e.message==='OperationError'||/decrypt/i.test(e.message)||e.name==='OperationError'?'الباسورد القديم غلط':e.message;$('lgcBtn').disabled=false;$('lgcBtn').textContent='ارفع البيانات';}}
+async function legacySkip(){delete S._old;await finishLogin();}
 async function unlock(){
   const pw=$('uP').value;$('uErr').textContent='';if(!pw)return;
-  try{const r=await decryptBlob(await kvGet('vault'),pw);
-    S.key=r.key;S.salt=r.salt;S.role=meta.role;S.recs=r.obj.recs||[];S.updatedAt=r.obj.updatedAt||0;S.lastBackup=r.obj.lastBackup||0;
-    $('uP').value='';enterMain();
-  }catch(e){$('uErr').textContent='الباسورد غلط';}
-}
-function lockNow(){S.key=null;S.recs=[];closeModal();lockView('lkUnlock');}
+  try{const r=await decryptBlob(await kvGet('vault'),pw);const o=r.obj;
+    S.key=r.key;S.salt=r.salt;S.pw=pw;S.recs=o.recs||[];S.synced=o.synced||{};S.lastPull=o.lastPull||0;S.lastSync=o.lastSync||0;S.updatedAt=o.updatedAt||0;
+    S.user=o.user;S.token=o.token;setRole(o.urole||'viewer');
+    $('uP').value='';enterMain();syncNow();
+  }catch(e){$('uErr').textContent='الباسورد غلط';}}
+function lockNow(){S.key=null;S.recs=[];S.pw=null;closeModal();$('uName').textContent=(meta&&meta.user)||'';lockView('lkUnlock');}
+async function forceLogout(msg){S.key=null;S.recs=[];S.pw=null;S.token=null;await kvSet('vault',null);await kvSet('meta',null);meta=null;closeModal();showLogin();if(msg)$('lgErr').textContent=msg;}
+async function logout(){if(pendingChanges().length&&!confirm('فيه تعديلات لسه مترفعتش وهتضيع. تخرج برضه؟'))return;
+  if(!confirm('هتخرج من الحساب والبيانات هتتمسح من الجهاز ده بس (هتفضل على السيرفر). تكمل؟'))return;
+  try{await api('logout');}catch(e){}await forceLogout();}
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)hiddenAt=Date.now();
-  else if(S.key&&hiddenAt&&Date.now()-hiddenAt>3*60*1000)lockNow();
+  else if(S.key){if(hiddenAt&&Date.now()-hiddenAt>3*60*1000)lockNow();else scheduleSync(300);}
 });
 
 let BFIX=0;
@@ -415,13 +460,10 @@ const EMPTY_F={jiha:'',year:'',batch:'',gov:'',markaz:'',qual:'',blood:'',strike
 let F={...EMPTY_F};
 let tab='list',curId=null;
 
+function applyRole(){$('roleBadge').textContent=ROLE_AR[S.urole]||'';$('fab').classList.toggle('hide',S.role!=='admin'||tab!=='list');if(tab==='menu')renderMenu();}
 function enterMain(){
   $('vLock').classList.add('hide');$('vMain').classList.remove('hide');
-  $('roleBadge').textContent=S.role==='admin'?'مدير':'مشاهدة';
-  $('fab').classList.toggle('hide',S.role!=='admin');
-  showTab('list');refresh();
-  if(S.role==='admin'&&S.recs.length&&Date.now()-(S.lastBackup||0)>7*86400000)
-    setTimeout(()=>toast('بقالك أكتر من أسبوع من غير نسخة احتياطية. من القائمة ← إرسال ملف تحديث',4500),800);
+  showTab('list');applyRole();refresh();showSync();
 }
 function refresh(){buildIndex();if(BFIX&&S.role==='admin'){const n=BFIX;BFIX=0;save().then(()=>toast(`اتصلح تاريخ الميلاد لـ ${n} مجند من الرقم القومي`));}else BFIX=0;render();if(tab==='units')renderUnits();if(tab==='bans')renderBans();if(tab==='stats')renderStats();if(tab==='menu')renderMenu();if(curId)renderDetail();}
 function buildIndex(){S.recs.forEach(r=>{if(r.nid){const ni=nidInfo(r.nid);if(ni.ok&&r.birth!==ni.birth){r.birth=ni.birth;BFIX++;}}if(r.weapon){const w=cleanWeapon(r.weapon);if(w!==r.weapon)r.weapon=w;}r._n=norm(r.name);r._g=normKey(r.gov);r._m=normKey(r.markaz);r._i=issues(r).length;});}
@@ -543,15 +585,19 @@ function renderStats(){
 /* ---------- القائمة ---------- */
 function fmtTime(t){if(!t)return 'لسه';const d=new Date(t);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;}
 function renderMenu(){
-  const A=S.role==='admin';
-  $('p_menu').innerHTML=`<h2 class="ph">القائمة</h2><div class="card">
-   ${A?`<button class="mi" onclick="pickExcel()">📥 استيراد من إكسل</button><button class="mi" onclick="shareUpdate()">📤 إرسال ملف تحديث / نسخة احتياطية</button>`:`<button class="mi" onclick="pickUpdate()">🔄 فتح ملف تحديث جديد</button>`}
+  const E=S.role==='admin',A=S.urole==='admin',n=pendingChanges().length;
+  $('p_menu').innerHTML=`<h2 class="ph">القائمة</h2>
+   <div class="info" style="margin-bottom:10px">👤 <b>${esc(S.user||'')}</b> — ${ROLE_AR[S.urole]||''}<br>عدد المجندين: <b>${S.recs.length}</b><br>آخر مزامنة: ${fmtTime(S.lastSync)}${n?`<br><b style="color:#b45309">${n} تعديل لسه مترفعش على السيرفر</b>`:''}${syncErr?`<br><span style="color:#b91c1c">${esc(syncErr)}</span>`:''}</div>
+   <div class="card">
+   <button class="mi" onclick="syncNow().then(renderMenu)">🔄 مزامنة دلوقتي</button>
+   ${E?`<button class="mi" onclick="pickExcel()">📥 استيراد من إكسل</button>`:''}
    <button class="mi" onclick="exportExcel()">📊 تصدير إكسل (حسب البحث والفلاتر)</button>
    <button class="mi" onclick="openSaveMenu()">💾 حفظ الكشف: PDF / وورد / إكسل / صورة (حسب البحث والفلاتر)</button>
-   ${A?`<button class="mi" onclick="pickUpdate()">♻ استرجاع من نسخة احتياطية</button><button class="mi" onclick="changePw()">🔑 تغيير الباسورد</button>`:''}
-   <button class="mi" onclick="lockNow()">🔒 قفل التطبيق دلوقتي</button></div>
-   <div class="info">عدد المجندين: <b>${S.recs.length}</b><br>آخر تعديل على البيانات: ${fmtTime(S.updatedAt)}${A?`<br>آخر ملف تحديث اتبعت: ${fmtTime(S.lastBackup)}`:''}</div>
-   ${A?`<button class="btn red" onclick="wipeAll()">حذف كل المجندين</button>`:''}`;
+   ${A?`<button class="mi" onclick="openUsers()">👥 المستخدمين والصلاحيات</button>`:''}
+   <button class="mi" onclick="changePw()">🔑 تغيير الباسورد بتاعي</button>
+   <button class="mi" onclick="lockNow()">🔒 قفل التطبيق دلوقتي</button>
+   <button class="mi" onclick="logout()">🚪 تسجيل خروج من الجهاز ده</button></div>
+   ${A?`<button class="btn red" onclick="wipeAll()">حذف كل المجندين (من عند الكل)</button>`:''}`;
 }
 function openMenu(){closeModal();showTab('menu');}
 
@@ -653,6 +699,27 @@ function renderBans(){
    ${S.role==='admin'?`<button class="btn sec" style="margin-top:12px;width:100%" onclick="importBans()">📥 استيراد كشف الممنوعين من إكسل (بيمسح القديم)</button>`:''}`;}
 function saveBans(){const w=BF||'any';F={...EMPTY_F,weapon:w,sort:'name'};$('q').value=BQ;showTab('list');render();openSaveMenu();}
 
+/* ---------- المستخدمين (المدير بس) ---------- */
+async function openUsers(){openModal('<h2>المستخدمين</h2><div class="hint">جاري التحميل...</div>');
+  try{const j=await api('listUsers');drawUsers(j.users);}catch(e){openModal(`<h2>المستخدمين</h2><div class="err">${esc(e.message)}</div><button class="btn sec" onclick="closeModal()">رجوع</button>`);}}
+function drawUsers(us){const ro=v=>['admin','editor','viewer'].map(r=>`<option value="${r}" ${r===v?'selected':''}>${ROLE_AR[r]}</option>`).join('');
+  openModal(`<h2>المستخدمين (${us.length})</h2>
+   <div class="card">${us.map(x=>`<div class="urow ${x.active?'':'off'}"><div><b>${esc(x.user)}</b>${x.user===S.user?' <small>(إنت)</small>':''}${x.active?'':' <small class="red">موقوف</small>'}</div>
+     ${x.user===S.user?`<span class="badge2">${ROLE_AR[x.role]}</span>`:`<select class="inp sm" onchange="userSave({user:'${esc(x.user)}',role:this.value})">${ro(x.role)}</select>
+     <button class="btn sec sm" onclick="userSave({user:'${esc(x.user)}',active:${!x.active}})">${x.active?'إيقاف':'تفعيل'}</button>
+     <button class="btn sec sm" onclick="userPass('${esc(x.user)}')">باسورد جديد</button>`}</div>`).join('')}</div>
+   <h3 style="margin:14px 0 6px">إضافة مستخدم جديد</h3>
+   <label>اسم المستخدم</label><input id="nuU" class="inp" autocomplete="off">
+   <label>الباسورد (6 على الأقل)</label><input id="nuP" class="inp" autocomplete="new-password">
+   <label>الصلاحية</label><select id="nuR" class="inp">${ro('viewer')}</select>
+   <div class="hint">مدير: يعدّل ويضيف مستخدمين — تعديل: يعدّل في البيانات — مشاهدة: يشوف ويدوّر بس.</div>
+   <div id="nuErr" class="err"></div>
+   <button class="btn" onclick="userSave({user:$('nuU').value.trim(),pass:$('nuP').value,role:$('nuR').value},true)">إضافة</button>
+   <button class="btn sec" onclick="closeModal()">رجوع</button>`);}
+async function userSave(x,isNew){try{const j=await api('saveUser',{u:x});drawUsers(j.users);toast(isNew?`اتضاف ${x.user} ✓ — قوله اسم المستخدم والباسورد`:'اتحفظ ✓');}
+  catch(e){if(isNew&&$('nuErr'))$('nuErr').textContent=e.message;else toast(e.message);}}
+function userPass(name){const p=prompt(`الباسورد الجديد لـ ${name} (6 على الأقل):`);if(p)userSave({user:name,pass:p});}
+
 /* ---------- استيراد إكسل ---------- */
 function matchHdr(h){const n=norm(h);if(!n)return null;for(const f of FIELDS)if(f.hdr.some(x=>norm(x)===n))return f.k;
   for(const f of FIELDS)if(f.hdr.some(x=>norm(x).length>3&&n.includes(norm(x))))return f.k;return null;}
@@ -717,44 +784,24 @@ function exportExcel(){
   toast(`اتصدر ${list.length} مجند`);
 }
 
-/* ---------- ملف التحديث / النسخة الاحتياطية ---------- */
-async function shareUpdate(){
-  const now=Date.now();
-  const blob=await encryptObj({recs:S.recs,updatedAt:S.updatedAt},S.key,S.salt);
-  const j=JSON.stringify(Object.assign({app:'mogandeen',v:1,createdAt:now,count:S.recs.length},blob));
-  const t=new Date();const name=`تحديث-المجندين-${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}.json`;
-  const file=new File([j],name,{type:'application/json'});let ok=false;
-  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'تحديث بيانات المجندين'});ok=true;}catch(e){if(e.name==='AbortError')return;}}
-  if(!ok){const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('الملف اتنزل في Downloads — ابعته من واتساب');}
-  S.lastBackup=now;await save(false);closeModal();
-}
-function pickUpdate(){pickFile(async f=>{
-  const pw=prompt('اكتب الباسورد بتاع ملف التحديث:');if(!pw)return;
-  try{const r=await readUpdateFile(f,pw);const n=(r.obj.recs||[]).length;
-    if((r.obj.updatedAt||0)<S.updatedAt&&!confirm('الملف ده أقدم من البيانات اللي عندك. تكمل برضه؟'))return;
-    if(!confirm(`هيتحط ${n} مجند مكان البيانات الحالية (${S.recs.length}). تكمل؟`))return;
-    S.recs=r.obj.recs||[];S.key=r.key;S.salt=r.salt;S.updatedAt=r.obj.updatedAt||Date.now();
-    await save(false);refresh();closeModal();toast(`تم التحديث ✓ — ${n} مجند`);
-  }catch(e){alert(e.message);}
-});}
 function changePw(){
-  openModal(`<h2>تغيير الباسورد</h2>
+  openModal(`<h2>تغيير الباسورد بتاعي</h2>
    <label>الباسورد الحالي</label><input id="cOld" class="inp" type="password">
    <label>الباسورد الجديد</label><input id="cN1" class="inp" type="password">
    <label>تأكيد الجديد</label><input id="cN2" class="inp" type="password">
-   <div class="hint">بعد التغيير لازم تبعت ملف تحديث جديد للمستخدمين وتقولهم الباسورد الجديد.</div>
+   <div class="hint">لازم يكون فيه نت. الباسورد الجديد هيشتغل على كل الأجهزة.</div>
    <div id="cErr" class="err"></div>
    <button class="btn" onclick="doChangePw()">تغيير</button><button class="btn sec" onclick="openMenu()">رجوع</button>`);
 }
 async function doChangePw(){
   const o=$('cOld').value,n1=$('cN1').value,n2=$('cN2').value;$('cErr').textContent='';
-  try{await decryptBlob(await kvGet('vault'),o);}catch(e){$('cErr').textContent='الباسورد الحالي غلط';return;}
   if(n1.length<6){$('cErr').textContent='الجديد لازم 6 على الأقل';return;}
   if(n1!==n2){$('cErr').textContent='الجديد مش زي التأكيد';return;}
-  S.salt=crypto.getRandomValues(new Uint8Array(16));S.key=await deriveKey(n1,S.salt);await save(false);closeModal();toast('اتغير الباسورد ✓');
+  try{await api('changePass',{oldPass:o,newPass:n1});}catch(e){$('cErr').textContent=e.message;return;}
+  S.pw=n1;S.salt=crypto.getRandomValues(new Uint8Array(16));S.key=await deriveKey(n1,S.salt);await save(false,true);closeModal();toast('اتغير الباسورد ✓');
 }
 async function wipeAll(){
-  if(!confirm('هيتمسح كل المجندين من الموبايل ده. متأكد؟'))return;
+  if(!confirm('هيتمسح كل المجندين من السيرفر ومن عند كل المستخدمين. متأكد؟'))return;
   if(prompt('عشان تأكد، اكتب كلمة: حذف')!=='حذف')return;
   S.recs=[];await save();refresh();closeModal();toast('اتمسح كل شيء');
 }
