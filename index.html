@@ -252,7 +252,7 @@ const FIELDS=[
   {k:'nid',     t:'الرقم القومي',   type:'nid',   hdr:['الرقم القومي','الرقم القومى','رقم قومي','القومي']},
   {k:'blood',   t:'فصيلة الدم',     type:'choice',hdr:['فصيلة الدم','فصيلة الدم','فصيله الدم','الفصيلة','فصيلة'],opts:['A+','A-','B+','B-','AB+','AB-','O+','O-']},
   {k:'jiha',    t:'الجهة',          type:'choice',hdr:['الجهة','الجهه','جهة العمل','الوحدة','الوحده'],opts:['رئاسة','ك1','ك2','ك3','دعم','مخبز','مطبخ','حملة','الأمن','الشئون'],fixed:true},
-  {k:'strike',  t:'نوع الشطب',      type:'choice',hdr:['نوع الشطب','الشطب','نوع الشطب'],opts:['شطب مسرح']},
+  {k:'strike',  t:'نوع الشطب',      type:'choice',hdr:['نوع الشطب','الشطب','نوع الشطب'],opts:['شطب مسرح','شطب غير مسرح']},
   {k:'weapon',  t:'المنع من السلاح', type:'weapon',hdr:['المنع من السلاح','نوع المنع من السلاح','ممنوع من السلاح','نوع المنع','منع السلاح','أسباب المنع','سبب المنع']},
 ];
 const FK=Object.fromEntries(FIELDS.map(f=>[f.k,f]));
@@ -334,7 +334,9 @@ function fmtBans(arr){const seen=new Set(),out=[];arr.forEach(b=>{b.d=String(b.d
   out.sort((x,y)=>(WTYPES.indexOf(x.r)+99)%99-(WTYPES.indexOf(y.r)+99)%99);return out.map(b=>(b.a?`${b.r} (${b.a})`:b.r)+(b.d?` «${b.d}»`:'')).join(' | ');}
 function cleanWeapon(v){return fmtBans(parseBans(v));}
 function wTypes(r){return [...new Set(parseBans(r.weapon).map(b=>b.r))];}
-function effJiha(r){return (r.strike||'').trim()?'شطب مسرح':(r.jiha||'');}
+function cleanStrike(v){v=String(v??'').trim();if(!v)return '';const n=norm(v);if(/غير/.test(n))return 'شطب غير مسرح';if(/شطب|مسرح|مصرح/.test(n))return 'شطب مسرح';return v;}
+function isNonDis(r){return /غير/.test(r.strike||'');}
+function effJiha(r){const s=(r.strike||'').trim();return s&&!/غير/.test(s)?'شطب مسرح':(r.jiha||'');}
 function cleanJiha(v){v=String(v??'').trim();if(!v)return '';const n=norm(v).replace(/\s/g,'').replace(/^ال(?=امن$)/,'');
   const hit=FK.jiha.opts.find(o=>{const m=norm(o).replace(/\s/g,'');return m===n||m.replace(/^ال/,'')===n;});return hit||v;}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
@@ -466,7 +468,7 @@ function enterMain(){
   showTab('list');applyRole();refresh();showSync();
 }
 function refresh(){buildIndex();if(BFIX&&S.role==='admin'){const n=BFIX;BFIX=0;save().then(()=>toast(`اتصلح تاريخ الميلاد لـ ${n} مجند من الرقم القومي`));}else BFIX=0;render();if(tab==='units')renderUnits();if(tab==='bans')renderBans();if(tab==='stats')renderStats();if(tab==='menu')renderMenu();if(curId)renderDetail();}
-function buildIndex(){S.recs.forEach(r=>{if(r.nid){const ni=nidInfo(r.nid);if(ni.ok&&r.birth!==ni.birth){r.birth=ni.birth;BFIX++;}}if(r.weapon){const w=cleanWeapon(r.weapon);if(w!==r.weapon)r.weapon=w;}r._n=norm(r.name);r._g=normKey(r.gov);r._m=normKey(r.markaz);r._i=issues(r).length;});}
+function buildIndex(){S.recs.forEach(r=>{if(r.strike){const s=cleanStrike(r.strike);if(s!==r.strike)r.strike=s;}if(r.nid){const ni=nidInfo(r.nid);if(ni.ok&&r.birth!==ni.birth){r.birth=ni.birth;BFIX++;}}if(r.weapon){const w=cleanWeapon(r.weapon);if(w!==r.weapon)r.weapon=w;}r._n=norm(r.name);r._g=normKey(r.gov);r._m=normKey(r.markaz);r._i=issues(r).length;});}
 
 /* ---------- التبويبات ---------- */
 function showTab(t){tab=t;
@@ -570,6 +572,7 @@ function renderUnits(){
   $('p_units').innerHTML=`<h2 class="ph">الجهات</h2><div class="ugrid">${UNITS.map(u=>`<button class="ucard" onclick="goUnit('${u}')"><span>${u}</span><b>${m[u]||0}</b></button>`).join('')}</div>
    <div class="two" style="margin-top:10px"><button class="ucard wide dash" onclick="goUnit('—')"><span>بدون جهة</span><b>${m['—']||0}</b></button>
    <button class="ucard wide warnc" onclick="F={...EMPTY_F,review:'1',sort:F.sort};showTab('list');render()"><span>محتاج مراجعة</span><b>${nIss}</b></button></div>
+   <button class="ucard wide" style="margin-top:10px;width:100%" onclick="F={...EMPTY_F,strike:'شطب غير مسرح',sort:'unit'};$('q').value='';showTab('list');render()"><span>شطب غير مسرح <small style="font-weight:500;color:var(--mut)">(لسه على قوة جهاتهم)</small></span><b>${S.recs.filter(isNonDis).length}</b></button>
    <button class="ucard wide wcard" style="margin-top:10px;width:100%" onclick="showTab('bans')"><span>الممنوعين من حمل السلاح</span><b>${S.recs.filter(r=>r.weapon).length}</b></button>`;
 }
 function goUnit(u){F={...EMPTY_F,jiha:u,sort:'serial'};$('q').value='';showTab('list');render();}
@@ -619,7 +622,7 @@ function renderDetail(){
      ${isYMD(r.enlist)?row('مدة الخدمة',since(r.enlist)):''}
      ${row('المؤهل',esc(r.qual))}
      ${row('نوع الشطب',esc(r.strike))}
-     ${r.strike&&r.jiha?row('الجهة قبل الشطب',esc(r.jiha)):''}
+     ${r.strike&&r.jiha&&!isNonDis(r)?row('الجهة قبل الشطب',esc(r.jiha)):''}
      ${(()=>{const b=parseBans(r.weapon);return b.length?`<div class="dr bans"><span>المنع من السلاح</span><div>${b.map(x=>`<div class="ban"><b>${esc(x.r)}</b>${x.a?`<small>جهة المنع: ${esc(x.a)}</small>`:''}${x.d?`<p class="bd">${esc(x.d)}</p>`:''}</div>`).join('')}</div></div>`:row('المنع من السلاح','مش ممنوع');})()}
      ${row('تاريخ الميلاد',esc(showDate(r.birth))+(a!==null?` · ${a} سنة`:''))}
      ${row('الرقم القومي',esc(r.nid))}
@@ -663,7 +666,7 @@ function nidTyped(){const e=$('e_nid'),v=digits(e.value).replace(/\D/g,'');e.val
 async function saveRec(id){
   const o={};FIELDS.forEach(f=>{if(f.type==='weapon'){o.weapon=fmtBans([...$('e_weapon').querySelectorAll('.banrow')].map(d=>({r:d.querySelector('select').value,a:d.querySelector('input').value.trim(),d:d.querySelector('textarea').value.trim()})).filter(b=>b.r));return;}let v=$('e_'+f.k).value.trim();if(f.type==='num'||f.type==='nid')v=digits(v).replace(/\D/g,'');if(f.k==='blood')v=cleanBlood(v);o[f.k]=v;});
   if(!o.name){$('eErr').textContent='الاسم مطلوب';return;}
-  {const ni=nidInfo(o.nid);if(ni.ok)o.birth=ni.birth;}
+  o.strike=cleanStrike(o.strike);{const ni=nidInfo(o.nid);if(ni.ok)o.birth=ni.birth;}
   const dupP=o.police&&S.recs.find(x=>x.police===o.police&&x.id!==id);
   if(dupP){$('eErr').textContent='رقم الشرطة ده متسجل قبل كده باسم: '+dupP.name;return;}
   const dupN=o.nid&&S.recs.find(x=>x.nid===o.nid&&x.id!==id);
@@ -738,7 +741,7 @@ function pickExcel(){pickFile(async file=>{
       const o={name};
       FIELDS.forEach(f=>{if(f.k==='name')return;let v=g(f.k);
         if(f.type==='date')v=parseDate(v);else if(f.type==='num'||f.type==='nid')v=cleanNum(v);else v=String(v).replace(/\s+/g,' ').trim();
-        if(f.k==='blood')v=v?cleanBlood(v):'';if(f.k==='jiha')v=cleanJiha(v);if(f.k==='weapon')v=cleanWeapon(v);o[f.k]=v;});
+        if(f.k==='blood')v=v?cleanBlood(v):'';if(f.k==='jiha')v=cleanJiha(v);if(f.k==='weapon')v=cleanWeapon(v);if(f.k==='strike')v=cleanStrike(v);o[f.k]=v;});
       {const ni=nidInfo(o.nid);if(ni.ok)o.birth=ni.birth;}
       recs.push(o);}
     const byP={},byN={};S.recs.forEach(e=>{if(e.police)byP[e.police]=e;if(e.nid)byN[e.nid]=e;});
